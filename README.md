@@ -1,4 +1,7 @@
-# BhumiLens
+# derivatif-2026
+Kegiatan ILASPP Mas Zidane dan Mba Haifa
+
+## BhumiLens
 
 Dashboard lokal untuk klasifikasi tutupan lahan 4 kelas (Sentinel-2 + Random Forest) dan proyeksi
 lahan terbangun, beserta validasi lapangan. Dikembangkan untuk Kementerian ATR/BPN (pilot Sarbagita, Bali).
@@ -11,7 +14,7 @@ lahan terbangun, beserta validasi lapangan. Dikembangkan untuk Kementerian ATR/B
 Struktur `Dashboard/` dan `Klasifikasi/` harus bersebelahan (atau atur variabel lingkungan
 `KLASIFIKASI_SRC` ke folder `src`).
 
-## Memasang
+### Memasang
 
 1. Pasang **QGIS 4.2.2** (Python 3.12 + GDAL/geopandas bawaannya dipakai). Bila path QGIS berbeda,
    ubah baris `set "QGIS=..."` di `Dashboard/jalankan.bat` dan `Klasifikasi/jalankan.bat`.
