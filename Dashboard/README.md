@@ -29,6 +29,22 @@ tidak disalin). Proyeksi lahan terbangun memakai `engine/proyeksi.py`: metode sa
    lapisan peta (proyeksi per tahun, terbangun baru, kesesuaian, penghambat) + tab Proyeksi
    (hasil per skenario/wilayah/desa, validasi blok spasial, koefisien & permutation importance).
 
+**Sumber data otomatis: Google Earth Engine atau sumber terbuka (2026-11-16).** Di langkah 1 ada pilihan
+"Sumber data otomatis" (disimpan sebagai `sumber_data` di `proyek.yaml`, satu sumber untuk semua tahun):
+
+| | Google Earth Engine (bawaan, `gee_unduh.py`) | Sumber terbuka tanpa akun (`terbuka_unduh.py`) |
+|---|---|---|
+| Akses | perlu login + ID project GEE | tanpa akun: katalog STAC Microsoft Planetary Computer (`requests`) + baca COG (rasterio) |
+| Citra | Sentinel-2 L1C harmonized, Cloud Score+, median musim | Sentinel-2 L2A, masking SCL, median musim (dihitung di laptop, offset −1000 baseline ≥ 04.00 dikoreksi) |
+| DEM | Copernicus GLO-30 | Copernicus GLO-30 (produk sama; lereng Horn di 30 m) |
+| Juri sampel `dw_<th>.tif` | Dynamic World | kesepakatan Esri/IO LULC tahunan (2017–2023, tahun terdekat) + ESA WorldCover (2020/2021): peluang 100 bila sepakat, 50 bila tidak, format 15 band sama |
+| Pembanding WorldCover | independen | **tidak independen** (WorldCover ikut menjadi juri; diberi catatan) |
+| Open Buildings (proyeksi) | ada | dilewati |
+
+Berkas keluaran sama nama, band, dan grid-nya, sehingga `Klasifikasi/src` tidak diubah. Catatan produk/tahun
+yang dipakai: `data/sumber_terbuka.json`. Angka akurasi jalur GEE tidak berlaku untuk jalur terbuka; uji dengan
+poligon uji. Jalur terbuka lebih lambat untuk wilayah luas. Server tanpa `gee_project` otomatis memilih sumber terbuka.
+
 **Bahasa tampilan Indonesia / English (2026-10-13).** Tautan "English" / "Bahasa Indonesia" di kepala halaman
 (disimpan di localStorage `bhumi_bahasa`). `web/i18n.js` menerjemahkan teks yang tampil (kamus persis + pola `{0}`,
 per kalimat dan per butir daftar; MutationObserver untuk teks baru); angka ikut format bahasa. Teks sumber tetap
@@ -73,6 +89,7 @@ ID project GEE diatur di `pengaturan.yaml`.
 | `web/panduan.js`, `web/panduan/` | halaman **Panduan** (8 video cara pakai + teks keterangan ID/EN `.vtt`, daftar di `daftar.json`) |
 | `tools/rekam_panduan/` | perekam otomatis video panduan (Chrome headless + ffmpeg); lihat README di folder itu |
 | `engine/proyek.py` | folder proyek per AoI: `proyek.yaml`, batas, grid tetap UTM 10 m |
+| `engine/terbuka_unduh.py` | alternatif tanpa GEE: Sentinel-2 L2A, DEM, pengganti Dynamic World dari Planetary Computer |
 | `engine/gee_unduh.py` | unduh citra/DEM/DW dari GEE (setara `Klasifikasi/gee/01–03.js`, terverifikasi identik) |
 | `engine/klasifikasi.py` | adaptor: menjalankan `Klasifikasi/src` 01c → 02 → 03 → 06 dengan path proyek |
 | `engine/hasil.py` | baca luas/akurasi, pemeriksaan otomatis (QC), tile peta |

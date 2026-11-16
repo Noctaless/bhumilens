@@ -41,6 +41,9 @@ def edisi_untuk(th):
 
 
 def _unduh(p, tahun_wc, path):
+    if p.terbuka:                                            # sumber data terbuka: Planetary Computer, tanpa GEE
+        import terbuka_unduh
+        return terbuka_unduh.unduh_worldcover(p, tahun_wc, path, PETA_WC)
     import ee
     import gee_unduh as gu
     gu.inisialisasi(p.cfg["gee"]["project"])
@@ -86,6 +89,9 @@ def jalankan(folder):
     out.parent.mkdir(parents=True, exist_ok=True)
     hasil = {"dibuat": time.strftime("%Y-%m-%d %H:%M:%S"), "sumber": "ESA WorldCover 10 m (v100 2020, v200 2021)",
              "tahun": {}, "galat": None}
+    if p.terbuka:
+        hasil["catatan"] = ("Proyek ini memakai sumber data terbuka: ESA WorldCover ikut menjadi juri sampel latih, "
+                            "sehingga kesesuaian ini TIDAK independen dan cenderung lebih tinggi dari kenyataan.")
     try:
         for th in p.tahun:
             f_peta = p.output / "1_hasil" / f"klasifikasi_{th}.tif"

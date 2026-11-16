@@ -439,7 +439,7 @@ def siapkan_citra(p, berkas, band, skala, offset, nodata=None, resolusi_m=None, 
 
 
 def buat_dari_unggahan(induk, nama, tahun, aoi, gee_project, lbs=None, poligon_uji=None, citra=None,
-                       lbs_nasional=None):
+                       lbs_nasional=None, sumber_data="gee"):
     """lbs_nasional (opsional): {"path", "layer", "label"} dipakai bila lbs (unggahan) tidak diberikan."""
     """citra (opsional): {"berkas": {th: {musim: path}}, "band": [...], "skala", "offset", "nodata",
     "resolusi_m", "sensor"}. Tanpa citra -> Sentinel-2 otomatis dari GEE.
@@ -448,13 +448,15 @@ def buat_dari_unggahan(induk, nama, tahun, aoi, gee_project, lbs=None, poligon_u
         gabung_poligon(poligon_uji, tahun)
     folder = nama_folder(induk, nama)
     try:
-        return _buat_dari_unggahan(folder, nama, tahun, aoi, gee_project, lbs, poligon_uji, citra, lbs_nasional)
+        return _buat_dari_unggahan(folder, nama, tahun, aoi, gee_project, lbs, poligon_uji, citra, lbs_nasional,
+                                   sumber_data)
     except BaseException:
         shutil.rmtree(folder, ignore_errors=True)   # galat di tengah jalan -> jangan tinggalkan proyek setengah jadi
         raise
 
 
-def _buat_dari_unggahan(folder, nama, tahun, aoi, gee_project, lbs, poligon_uji, citra, lbs_nasional):
+def _buat_dari_unggahan(folder, nama, tahun, aoi, gee_project, lbs, poligon_uji, citra, lbs_nasional,
+                        sumber_data="gee"):
     catatan = []
     if citra:
         # Citra unggahan menentukan wilayah: irisan data semua tahun (batas pengguna, bila ada, dipotong)
@@ -463,8 +465,12 @@ def _buat_dari_unggahan(folder, nama, tahun, aoi, gee_project, lbs, poligon_uji,
         aoi, c = wilayah_dari_citra(semua, aoi, folder / "_wilayah_citra.gpkg")
         catatan += c
     elif aoi is None:
-        raise ValueError("Batas wilayah wajib diisi apabila citra diambil otomatis dari Google Earth Engine.")
-    p = buat_proyek(folder, aoi, tahun, gee_project, nama, timpa=True)
+        raise ValueError("Batas wilayah wajib diisi apabila citra diambil otomatis.")
+    p = buat_proyek(folder, aoi, tahun, gee_project, nama, timpa=True, sumber_data=sumber_data)
+    if sumber_data == "terbuka":
+        catatan.append("sumber data terbuka (Planetary Computer, tanpa Google Earth Engine): Sentinel-2 L2A, "
+                       "Copernicus DEM, juri sampel Esri/IO LULC + ESA WorldCover; metode berbeda dari jalur GEE, "
+                       "uji akurasi dengan poligon uji.")
     if citra:
         kontrak = siapkan_citra(p, citra["berkas"], citra["band"], citra["skala"], citra["offset"],
                                 citra.get("nodata"), citra.get("resolusi_m"), citra.get("sensor"))

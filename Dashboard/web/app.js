@@ -367,6 +367,16 @@ function terapkanSumber() {
   setAoiMode(u ? 3 : (S.aoiMode === 3 ? 1 : S.aoiMode));
 }
 document.querySelectorAll("input[name=sumber]").forEach(r => r.onchange = terapkanSumber);
+// Sumber data otomatis: Google Earth Engine (bawaan) atau sumber terbuka tanpa akun (Planetary Computer)
+const NAMA_SUMBER = {gee: "Google Earth Engine", terbuka: "sumber terbuka (Planetary Computer)"};
+function terapkanSumberData() {
+  const t = $("sumberData").value === "terbuka";
+  $("iSumberData").innerHTML = t
+    ? "Tanpa akun: Sentinel-2 L2A dengan penyaringan awan SCL, Copernicus DEM, serta Esri Land Cover dan ESA WorldCover sebagai acuan sampel latih (pengganti Dynamic World). Proses lebih lambat untuk wilayah luas, dan metodenya berbeda dari jalur Google Earth Engine, sehingga akurasi perlu diuji dengan poligon uji."
+    : "Sentinel-2 L1C dengan penyaringan awan Cloud Score+, Copernicus DEM, dan Dynamic World sebagai acuan sampel latih. Metode ini yang telah diuji akurasinya. Memerlukan ID project Google Earth Engine di pengaturan.yaml."
+      + (S.geeProject === null ? " <b>ID project belum diatur di server ini.</b>" : "");
+}
+$("sumberData").onchange = terapkanSumberData;
 const thIni = new Date().getFullYear();
 $("chTahun").innerHTML = Array.from({length: thIni - 2016 + 1}, (_, i) => 2016 + i).map(t =>
   `<label><input type="checkbox" value="${t}" ${[2016, 2021].includes(t) ? "checked" : ""}>${t}</label>`).join("");
@@ -603,7 +613,7 @@ const polTerpakai = () => Object.fromEntries(Object.entries(S.pol)
 
 // ---- 4. Jalankan ----
 function kumpulkan() {
-  const d = {nama: $("nama").value.trim(), sumber_citra: sumber(), lbs_sumber: sumberLbs(),
+  const d = {nama: $("nama").value.trim(), sumber_citra: sumber(), sumber_data: $("sumberData").value, lbs_sumber: sumberLbs(),
     lbs: sumberLbs() === "unggah" ? S.lbs?.token : null, poligon_tahun: polTerpakai()};
   if (sumberLbs() === "unggah" && !S.lbs) throw new Error("Langkah 3: unggah berkas LBS, atau pilih LBS Nasional.");
   const polSalah = Object.entries(S.pol).filter(([t, r]) => tahunProyek().includes(+t) && statusPol(r, +t)[1] === "err").map(([t]) => t);
@@ -640,7 +650,8 @@ function rangkum() {
     ["Wilayah", sumber() === "unggah"
       ? "cakupan data citra" + (S.aoiMode === 1 && S.aoi ? `, dipotong menurut ${S.aoi.info.n} wilayah` : S.aoiMode === 2 && drawn.getLayers().length ? `, dipotong menurut ${drawn.getLayers().length} wilayah yang digambar` : "")
       : S.aoiMode === 1 ? (S.aoi ? `${S.aoi.info.n} wilayah · ${ha(S.aoi.info.luas_ha)}` : "–") : `${drawn.getLayers().length} wilayah yang digambar`],
-    ["Citra", sumber() === "gee" ? "Sentinel-2 otomatis (Google Earth Engine)" : (S.templat[$("templat").value]?.nama || "citra unggahan (pengaturan manual)")],
+    ["Citra", sumber() === "gee" ? `Sentinel-2 otomatis (${NAMA_SUMBER[$("sumberData").value]})` : (S.templat[$("templat").value]?.nama || "citra unggahan (pengaturan manual)")],
+    ["Sumber data", NAMA_SUMBER[$("sumberData").value]],
     ["Tahun", th], ["LBS", sumberLbs() === "nasional" ? $("lbsNamaN").textContent : sumberLbs() === "unggah" ? (S.lbs ? "unggahan pengguna" : "belum diunggah") : "tidak digunakan"],
     ["Poligon digitasi", (() => { const t = Object.keys(polTerpakai()); return t.length ? `tahun ${t.join(", ")}` : "tidak ada"; })()],
     ["Metode", Object.keys(polTerpakai()).length ? "Gabungan (konsensus dan poligon latih)" : "Konsensus (akurasi tidak tersedia)"],
@@ -704,7 +715,8 @@ async function bukaProyek(id) {
   const c = d.citra;
   $("pRingkas").innerHTML = [
     ["Wilayah", `${d.wilayah.length} wilayah · ${ha(d.luas_aoi_ha)}`], ["Tahun", d.tahun.join(", ")],
-    ["Citra", d.sumber_citra === "unggah" ? `${c?.sensor || "unggahan"} · ${c?.resolusi_m} m` : "Sentinel-2 otomatis (Google Earth Engine) · 10 m"],
+    ["Citra", d.sumber_citra === "unggah" ? `${c?.sensor || "unggahan"} · ${c?.resolusi_m} m` : `Sentinel-2 otomatis (${NAMA_SUMBER[d.sumber_data] || NAMA_SUMBER.gee}) · 10 m`],
+    ["Sumber data", NAMA_SUMBER[d.sumber_data] || NAMA_SUMBER.gee],
     ["Band", d.sumber_citra === "unggah" ? c.band.join(", ") : "blue–swir2 · musim kemarau dan hujan"],
     ["LBS", d.lbs ? (d.lbs_sumber || "ada") : "tidak digunakan"], ["Poligon digitasi", d.poligon_uji ? "ada" : "tidak ada"],
     ["Metode", d.metode === "gabungan" ? "Gabungan (konsensus dan poligon latih)" : "Konsensus"],
@@ -723,7 +735,7 @@ async function bukaProyek(id) {
 
 function tampilProses(d) {
   const pr = d.proses || {}, u = d.unduhan, k = d.klasifikasi;
-  const label = {belum: "Proses belum dijalankan", berjalan: pr.tahap === "unduh" ? "Mengunduh data dari Google Earth Engine…" : pr.tahap === "pembanding" ? "Membandingkan peta dengan ESA WorldCover…" : "Menjalankan klasifikasi…",
+  const label = {belum: "Proses belum dijalankan", berjalan: pr.tahap === "unduh" ? (d.sumber_data === "terbuka" ? "Mengunduh data dari sumber terbuka (Planetary Computer)…" : "Mengunduh data dari Google Earth Engine…") : pr.tahap === "pembanding" ? "Membandingkan peta dengan ESA WorldCover…" : "Menjalankan klasifikasi…",
     selesai: "Selesai", gagal: "Gagal: " + (pr.galat || ""), terhenti: "Proses terhenti karena server sempat dimatikan. Klik Lanjutkan untuk meneruskan."}[pr.status] || pr.status;
   let fu = 0, fk = 0, rinci = "";
   if (u) {
@@ -929,6 +941,7 @@ function htmlKesesuaian(wc, adaAkurasi) {
   const pil = T.length > 1 ? `<span class="pil">${T.map((t, i) => `<button class="${i === T.length - 1 ? "on" : ""}" data-wcpil="${t}">${t}</button>`).join("")}</span>` : "";
   return `<div style="margin-top:${adaAkurasi ? 22 : 0}px"><b>Perkiraan kesesuaian dengan ESA WorldCover</b>${pil} <span class="tag-k">belum terverifikasi</span>
     <div class="hint">Angka ini <b>bukan akurasi</b>: menunjukkan seberapa sama peta dengan peta global ESA WorldCover 10 m, yang juga memiliki kesalahan (akurasi global ±75%). WorldCover memasukkan pekarangan dan kebun campur berpohon ke kelas pohon, sedangkan BhumiLens memasukkannya ke kelas 4, sehingga kesesuaian kelas 3 dan 4 cenderung lebih rendah dari kenyataan. Akurasi terukur hanya diperoleh dari poligon uji.</div>
+    ${wc.catatan ? `<div class="hint"><b>${esc(wc.catatan)}</b></div>` : ""}
     ${T.map((t, i) => `<div class="wc-th" data-wc="${t}"${i === T.length - 1 ? "" : " hidden"}>${isi[i]}</div>`).join("")}</div>`;
 }
 function pasangPilWc() {
@@ -1677,6 +1690,9 @@ addEventListener("hashchange", rute);
 (async () => {
   S.templat = await api("/api/templat");
   const atur = await api("/api/pengaturan");
+  S.geeProject = atur.gee_project || null;
+  if (!S.geeProject) $("sumberData").value = "terbuka";       // server tanpa ID GEE -> sumber terbuka
+  terapkanSumberData();
   if (atur.lbs_nasional) {
     $("lbsNamaN").textContent = atur.lbs_nasional.label;
     $("lbsKetN").textContent = (atur.lbs_nasional.keterangan || "") + " Tidak perlu mengunggah berkas; LBS dipotong otomatis sesuai wilayah kajian.";

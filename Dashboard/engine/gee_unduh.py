@@ -33,7 +33,10 @@ import rasterio
 from rasterio.io import MemoryFile
 from rasterio.transform import Affine
 from rasterio.windows import Window
-import ee
+try:
+    import ee                    # tidak wajib bila proyek memakai sumber data terbuka (terbuka_unduh.py)
+except ImportError:
+    ee = None
 
 from proyek import Proyek, tanggal
 
@@ -269,6 +272,9 @@ def unduh_raster(p, g, img, dtype, nodata, nama_band, path, status, g_akhir=None
 # BAGIAN 3: Program utama
 # =============================================================================
 def inisialisasi(project):
+    if ee is None:
+        raise SystemExit("Pustaka earthengine-api belum terpasang (pip install earthengine-api), "
+                         "atau pilih sumber data terbuka (tanpa GEE).")
     if not project:
         raise SystemExit("gee.project belum diisi di proyek.yaml (ID Google Cloud project Earth Engine)")
     try:

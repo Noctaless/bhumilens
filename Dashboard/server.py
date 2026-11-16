@@ -108,6 +108,8 @@ def _jalankan_latar(p, jenis="klasifikasi"):
     try:
         with open(log, "a", encoding="utf-8") as lg:
             for tahap, script in LANGKAH[jenis]:
+                if script == "gee_unduh.py" and p.terbuka:            # sumber data terbuka (tanpa GEE)
+                    script = "terbuka_unduh.py"
                 s["tahap"] = tahap; tulis()
                 lg.write(f"\n===== {time.strftime('%H:%M:%S')} {tahap} =====\n"); lg.flush()
                 r = subprocess.run([sys.executable, str(DASAR / "engine" / script), str(p.folder)],
@@ -261,8 +263,10 @@ def buat_proyek_baru(d):
     if any(t < 2016 or t > time.localtime().tm_year for t in tahun):
         raise ValueError("Tahun harus berada pada rentang 2016 hingga tahun berjalan, karena Dynamic World sebagai acuan sampel latih tersedia sejak 2016.")
     gee = ATUR["gee_project"]
-    if not gee:
-        raise ValueError("ID project Google Earth Engine belum diatur (pengaturan.yaml: gee_project).")
+    sumber_data = "terbuka" if d.get("sumber_data") == "terbuka" else "gee"
+    if sumber_data == "gee" and not gee:
+        raise ValueError("ID project Google Earth Engine belum diatur (pengaturan.yaml: gee_project). "
+                         "Isi ID tersebut, atau pilih sumber data terbuka (tanpa Google Earth Engine).")
     aoi = _aoi_dari(d)
     citra = None
     if d.get("sumber_citra") == "unggah":
@@ -289,7 +293,7 @@ def buat_proyek_baru(d):
                    if pol_aturan[th].get("kolom") else _dari_token(tk) for th, tk in sorted(pol_tahun.items())}
     else:
         poligon = _dari_token(d.get("poligon_uji"))
-    p, catatan = unggah.buat_dari_unggahan(INDUK, nama, tahun, aoi, gee, lbs, poligon, citra, nasional)
+    p, catatan = unggah.buat_dari_unggahan(INDUK, nama, tahun, aoi, gee, lbs, poligon, citra, nasional, sumber_data)
     # simpan file asli di proyek/unggahan (bukti & bisa diproses ulang)
     simpan = p.folder / "unggahan"
     simpan.mkdir(exist_ok=True)
@@ -444,6 +448,8 @@ def detail(p):
     d["klasifikasi"] = _json_file(p.output / "status_klasifikasi.json")
     d["metode"] = metode(p)
     d["sumber_citra"] = p.cfg.get("sumber_citra", "gee")
+    d["sumber_data"] = p.cfg.get("sumber_data", "gee")
+    d["sumber_terbuka"] = _json_file(p.data / "sumber_terbuka.json") if p.terbuka else None
     d["citra"] = p.cfg.get("citra")
     d["lbs_sumber"] = p.cfg.get("lbs_sumber") or ("LBS (unggahan)" if p.lbs else None)
     d["proyeksi"] = {"ada": (proyeksi.folder_keluaran(p) / "proyeksi.json").exists(),

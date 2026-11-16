@@ -1216,6 +1216,9 @@ def _unduh_open_buildings(c, tahun, path):
     from rasterio.io import MemoryFile
     from rasterio.warp import transform_bounds
     from rasterio.transform import array_bounds
+    if c.p.terbuka:
+        raise RuntimeError("Open Buildings Temporal hanya tersedia di Google Earth Engine; "
+                           "proyek ini memakai sumber data terbuka, jadi pembanding ini dilewati")
     project = (c.p.cfg.get("gee") or {}).get("project")
     if not project:
         f = Path(__file__).resolve().parents[1] / "pengaturan.yaml"

@@ -1,0 +1,19 @@
+# Pustaka Python dashboard BhumiLens untuk virtual environment (TANPA QGIS).
+# Versi yang diuji; disarankan Python 3.12. Dari folder Dashboard:
+#   python -m venv .venv
+#   .venv\Scripts\python.exe -m pip install -r requirements-venv.txt
+# Setelah itu jalankan.bat otomatis memakai .venv.
+earthengine-api==1.7.47
+numpy==2.5.3
+pandas==3.0.5
+geopandas==1.1.4
+shapely==2.1.2
+pyproj==3.7.2
+pyogrio==0.13.0
+rasterio==1.5.2
+scipy==1.18.0
+scikit-learn==1.9.1
+joblib==1.6.0
+pyyaml==6.0.3
+pillow==12.3.0
+openpyxl==3.1.5

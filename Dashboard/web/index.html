@@ -40,9 +40,15 @@
     <label>Nama proyek</label><input id="nama" placeholder="Contoh: Kabupaten Klungkung">
     <label>Citra yang akan diklasifikasi</label>
     <label class="radio"><input type="radio" name="sumber" value="gee" checked>
-      <span><b>Sentinel-2 otomatis dari Google Earth Engine</b><br><small>Direkomendasikan. Citra diambil sesuai wilayah yang ditentukan pada langkah 2, berupa komposit musim kemarau dan musim hujan dengan resolusi 10 m serta penyaringan awan (Cloud Score+).</small></span></label>
+      <span><b>Sentinel-2 otomatis</b><br><small>Direkomendasikan. Citra diambil sesuai wilayah yang ditentukan pada langkah 2, berupa komposit musim kemarau dan musim hujan dengan resolusi 10 m serta penyaringan awan.</small></span></label>
     <label class="radio"><input type="radio" name="sumber" value="unggah">
       <span><b>Citra milik pengguna</b><br><small>Berkas GeoTIFF dari berbagai sensor, antara lain Sentinel, Landsat, PlanetScope, SPOT, foto udara, dan drone RGB. Wilayah analisis mengikuti cakupan citra.</small></span></label>
+    <label>Sumber data otomatis</label>
+    <select id="sumberData">
+      <option value="gee">Google Earth Engine (direkomendasikan)</option>
+      <option value="terbuka">Sumber terbuka tanpa akun (Microsoft Planetary Computer)</option>
+    </select>
+    <div id="iSumberData" class="hint"></div>
     <div id="sGee">
       <label>Tahun</label><div class="chips" id="chTahun"></div>
       <div class="hint">Pilih dua tahun atau lebih untuk analisis perubahan. Data tersedia mulai tahun 2016.</div>
@@ -69,7 +75,7 @@
         <option value="10">10 m</option><option value="30">30 m</option></select>
       <div class="hint">Resolusi yang lebih kasar mempercepat proses dan memperkecil ukuran data. Pilihan akan disesuaikan setelah citra diunggah.</div>
       <div id="iCitra" class="info"></div>
-      <div class="hint">Data elevasi (DEM) dan Dynamic World (acuan pemilihan sampel latih) tetap diambil otomatis dari Google Earth Engine dan diselaraskan dengan grid citra ini.</div>
+      <div class="hint">Data elevasi (DEM) dan acuan pemilihan sampel latih tetap diambil otomatis dari sumber data yang dipilih di atas dan diselaraskan dengan grid citra ini.</div>
     </div>
     <div id="e2" class="err"></div>
     <div style="margin-top:12px"><button data-buka="c2">Lanjut</button></div>
@@ -224,8 +230,8 @@
     </table>
   <h4>Alur metode</h4>
   <ul>
-    <li><b>Citra</b>: Sentinel-2 L1C (harmonized) dari Google Earth Engine dengan penyaringan awan Cloud Score+ dan komposit median musim kemarau serta musim hujan, atau citra unggahan pengguna dengan urutan band dan skala yang disesuaikan menurut jenis citra. Data elevasi dan lereng diambil dari Copernicus DEM.</li>
-    <li><b>Sampel latih otomatis (konsensus)</b>: piksel dipilih apabila Dynamic World menunjukkan kelas yang sama dengan tingkat keyakinan tinggi sepanjang tahun, LBS menunjukkan sawah, dan indeks NDVI/MNDWI (apabila band tersedia) mendukung.</li>
+    <li><b>Citra</b>: Sentinel-2 L1C (harmonized) dari Google Earth Engine dengan penyaringan awan Cloud Score+ dan komposit median musim kemarau serta musim hujan, atau citra unggahan pengguna dengan urutan band dan skala yang disesuaikan menurut jenis citra. Data elevasi dan lereng diambil dari Copernicus DEM. Bila dipilih sumber data terbuka (tanpa akun Google Earth Engine), citra diambil dari Sentinel-2 L2A Microsoft Planetary Computer dengan penyaringan awan SCL.</li>
+    <li><b>Sampel latih otomatis (konsensus)</b>: piksel dipilih apabila Dynamic World menunjukkan kelas yang sama dengan tingkat keyakinan tinggi sepanjang tahun, LBS menunjukkan sawah, dan indeks NDVI/MNDWI (apabila band tersedia) mendukung. Pada sumber data terbuka, Dynamic World digantikan oleh kesepakatan dua peta global: Esri Land Cover tahunan dan ESA WorldCover.</li>
     <li><b>Metode gabungan</b>: apabila tersedia poligon digitasi manual, sebagian poligon turut melatih model, sedangkan sisanya disisihkan khusus untuk pengujian.</li>
     <li><b>Klasifikasi</b>: Random Forest dengan jumlah pohon yang ditentukan dari kurva galat OOB, menggunakan fitur reflektan, indeks spektral, tekstur, antarmusim, dan DEM, kemudian dihaluskan dengan filter mayoritas 3×3.</li>
     <li><b>Validasi</b>: menggunakan poligon uji yang tidak pernah dipakai untuk melatih model, dengan ukuran Overall Accuracy, Kappa, Producer's Accuracy, User's Accuracy, dan selang kepercayaan 95% (bootstrap per poligon).</li>

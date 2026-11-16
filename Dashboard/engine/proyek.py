@@ -62,6 +62,17 @@ BAWAAN = {
     # DEM & Dynamic World tetap diambil otomatis dari GEE ke grid citra itu.
     "sumber_citra": "gee",
     "citra": None,
+    # Sumber data otomatis: "gee" = Google Earth Engine (bawaan, metode tervalidasi);
+    # "terbuka" = Microsoft Planetary Computer tanpa akun (engine/terbuka_unduh.py): Sentinel-2 L2A
+    # (masking SCL, median), Copernicus DEM, juri sampel dari Esri/IO LULC tahunan + ESA WorldCover
+    # pengganti Dynamic World. Satu proyek = satu sumber untuk semua tahun (jangan dicampur).
+    "sumber_data": "gee",
+    "terbuka": {
+        "scl_buang": [0, 1, 3, 8, 9, 10, 11],   # nodata, saturasi, bayangan awan, awan sedang/tinggi, cirrus, salju
+        "maks_awan_adegan": 90,                 # % awan adegan (= filter CLOUDY_PIXEL_PERCENTAGE < 90 di GEE)
+        "ukuran_blok_px": 1024,
+        "paralel": 16,
+    },
 }
 BATAS_MAKS_HA = 2_000_000       # AoI lebih luas dari ini sebaiknya dipecah (memori & waktu unduh)
 
@@ -94,6 +105,7 @@ class Proyek:
         self.nama = self.cfg.get("nama", self.folder.name)
         self.tahun = sorted(int(t) for t in self.cfg["tahun"])
         self.unggah = self.cfg.get("sumber_citra") == "unggah"
+        self.terbuka = self.cfg.get("sumber_data") == "terbuka"
         self.musim = list(self.cfg["citra"]["musim"]) if self.unggah else list(self.cfg["musim"])
         self.data = self.folder / "data"
         self.output = self.folder / "output"
@@ -220,7 +232,8 @@ def baca_batas(path):
     return g
 
 
-def buat_proyek(folder, aoi, tahun=None, gee_project=None, nama=None, kolom_wilayah=None, timpa=False):
+def buat_proyek(folder, aoi, tahun=None, gee_project=None, nama=None, kolom_wilayah=None, timpa=False,
+                sumber_data="gee"):
     folder = Path(folder).resolve()
     if (folder / "proyek.yaml").exists() and not timpa:
         raise FileExistsError(f"proyek sudah ada di {folder} (pakai timpa=True / --timpa)")
@@ -245,6 +258,8 @@ def buat_proyek(folder, aoi, tahun=None, gee_project=None, nama=None, kolom_wila
 
     cfg = {"nama": nama or folder.name, "tahun": [int(t) for t in (tahun or BAWAAN["tahun"])],
            "kolom_wilayah": "wilayah", "gee": {"project": gee_project}}
+    if sumber_data == "terbuka":
+        cfg["sumber_data"] = "terbuka"
     (folder / "proyek.yaml").write_text(
         "# Pengaturan proyek. Nilai yang tidak ditulis memakai bawaan di engine/proyek.py (BAGIAN 1).\n"
         + yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8")
@@ -265,5 +280,6 @@ if __name__ == "__main__":
     ap.add_argument("--nama")
     ap.add_argument("--kolom-wilayah")
     ap.add_argument("--timpa", action="store_true")
+    ap.add_argument("--sumber-data", choices=["gee", "terbuka"], default="gee")
     a = ap.parse_args()
-    buat_proyek(a.folder, a.aoi, a.tahun, a.gee_project, a.nama, a.kolom_wilayah, a.timpa)
+    buat_proyek(a.folder, a.aoi, a.tahun, a.gee_project, a.nama, a.kolom_wilayah, a.timpa, a.sumber_data)
