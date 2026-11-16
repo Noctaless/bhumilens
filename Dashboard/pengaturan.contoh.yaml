@@ -1,0 +1,18 @@
+# Contoh pengaturan server dashboard BhumiLens.
+# Salin berkas ini menjadi pengaturan.yaml lalu isi nilainya (pengaturan.yaml tidak ikut repo).
+folder_proyek: proyek            # relatif terhadap folder Dashboard (boleh path absolut)
+gee_project: ""                  # ID Google Cloud project yang terdaftar di Earth Engine
+host: 127.0.0.1                  # 127.0.0.1 = hanya dari laptop ini (Bagikan_Dashboard.bat membuka ke jaringan lokal)
+port: 8765
+demo_proyek: ""                  # nama folder proyek yang dibuka tombol 'Coba dengan data contoh' (kosongkan bila tidak ada)
+
+# LBS nasional bawaan (opsional): dipakai otomatis bila pengguna tidak mengunggah LBS sendiri.
+# Dibaca langsung dari zip (per kotak wilayah proyek), tidak perlu diekstrak. Hapus blok ini bila tidak ada.
+# lbs_nasional:
+#   path: "/vsizip/D:/data/Data LBS Nasional.zip/<nama>.gdb"
+#   layer: <nama layer>
+#   label: LBS Nasional 2024
+#   keterangan: "Lahan Baku Sawah nasional tahun 2024 (Kementerian ATR/BPN), skala 1:10.000."
+
+# Kata sandi untuk membuka dashboard (wajib untuk mode berbagi). Nama pengguna bebas diisi apa saja.
+kata_sandi: ""

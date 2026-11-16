@@ -1,0 +1,174 @@
+# BhumiLens — Dashboard Klasifikasi & Proyeksi Tutupan Lahan
+
+Dashboard lokal dengan alur BhumiLens (satu layar: langkah di kiri, peta di tengah, hasil di panel
+bawah peta). Klasifikasi 4 kelas memakai script `Draft/Klasifikasi/src` **apa adanya** (adaptor,
+tidak disalin). Proyeksi lahan terbangun memakai `engine/proyeksi.py`: metode sama dengan
+`Draft/Proyeksi` (02–05), versi generik untuk AoI mana pun (kode Draft/Proyeksi tidak dipakai/diubah).
+
+1. **Sumber citra**: otomatis Sentinel-2 dari GEE (kemarau + hujan, 10 m), **atau unggah citra
+   sendiri** (GeoTIFF apa pun: Sentinel, Landsat, PlanetScope, SPOT, foto udara, drone RGB; templat
+   band atau atur sendiri; resolusi kerja bisa dipilih). DEM & Dynamic World selalu dari GEE ke
+   grid citra itu (diunduh 10 m, diselaraskan lokal bila grid lebih halus).
+2. **Wilayah**: menyesuaikan sumber citra.
+   - GEE: wilayah wajib (unggah batas gpkg/geojson/kml/zip-shp, atau gambar di peta); citra diambil
+     mengikuti wilayah (+1 km di tepi).
+   - Citra unggahan: wilayah = **irisan jejak data semua citra** (bukan kotak file). Batas yang
+     diunggah/digambar opsional, hanya untuk memotong & merekap per wilayah, dan otomatis dipotong ke
+     irisan itu (wilayah tanpa citra dibuang). Jejak & persen tertutup tampil di peta sebelum proyek dibuat.
+   - CRS masukan apa pun; semua diproses & ditulis dalam UTM WGS84 (zona dari titik tengah).
+3. **Data pendukung (opsional)**: LBS (juri kelas 4) dan poligon digitasi manual (**satu isian per tahun citra**).
+4. **Jalankan**: unduh GEE → klasifikasi, dengan progres.
+5. **Baca hasil**: lapisan peta (klasifikasi, perubahan, confidence, citra), Ringkasan, Akurasi,
+   Luas, Perubahan, Pemeriksaan otomatis. **Unduh berkas…**: pilih kelompok/berkas (hasil, pemeriksaan,
+   proses klasifikasi & proyeksi, citra, data pendukung GEE, batas & unggahan, log) dengan ukuran tiap berkas;
+   perkiraan waktu = pengemasan + unduhan (kecepatan jaringan diukur saat jendela dibuka). Zip disusun di
+   latar (`%LOCALAPPDATA%\BPN_Dashboard\zip\`, dihapus setelah 3 jam; GeoTIFF disimpan tanpa kompresi ulang)
+   dengan progres, lalu diunduh browser.
+6. **Proyeksi** (proyek dengan ≥ 2 tahun peta): periode kalibrasi, jumlah langkah, ANN pembanding
+   (opsional), RBI & RTRW (opsional, dengan pemetaan nilai RTRW → lindung/KP2B/perkotaan). Hasil:
+   lapisan peta (proyeksi per tahun, terbangun baru, kesesuaian, penghambat) + tab Proyeksi
+   (hasil per skenario/wilayah/desa, validasi blok spasial, koefisien & permutation importance).
+
+**Bahasa tampilan Indonesia / English (2026-10-13).** Tautan "English" / "Bahasa Indonesia" di kepala halaman
+(disimpan di localStorage `bhumi_bahasa`). `web/i18n.js` menerjemahkan teks yang tampil (kamus persis + pola `{0}`,
+per kalimat dan per butir daftar; MutationObserver untuk teks baru); angka ikut format bahasa. Teks sumber tetap
+bahasa Indonesia; teks baru di app.js/server perlu ditambahkan ke `KAMUS` di `i18n.js`. Data pengguna (nilai RTRW,
+nama berkas/wilayah) dan sebagian pesan galat server sengaja tidak diterjemahkan. Cek cakupan: pindai mode English
+dengan Chrome headless (lihat Log 2026-10-13 di CLAUDE.md).
+
+**Perkiraan kesesuaian tanpa poligon (2026-10-13).** Tahap ketiga proses klasifikasi (`engine/worldcover.py`)
+mengunduh ESA WorldCover 10 m (v100 2020 / v200 2021, edisi terdekat tiap tahun peta; dipetakan ke 4 kelas) dan
+membandingkannya dengan peta → `output/2_cek/kesesuaian_worldcover.json` (kesesuaian, kelas 3+4 digabung, kappa,
+per kelas dua arah). Ditampilkan di Ringkasan bila belum ada poligon uji, dan di tab Akurasi di bawah akurasi
+terukur, berlabel "belum terverifikasi". **Bukan akurasi**: WorldCover juga keliru (±75%) dan menyebut pekarangan
+berpohon "pohon" (kelas 4 menurut kita). Uji: Sarbagita 2021 akurasi terukur 97,5% vs kesesuaian 78,2% (95,4% bila
+3+4 digabung); Karawang 2022 68,8% vs 77,0% (79,4%). Tidak pernah menggagalkan proses.
+
+**Metode sampel** (otomatis): ada poligon digitasi → **gabungan** (konsensus DW + LBS + poligon
+`peran=latih`; akurasi hanya dari poligon `uji`; tanpa kolom `peran` dibagi otomatis 70/30 per
+kelas per tahun). Tanpa poligon → **konsensus** (tanpa angka akurasi).
+
+## Menjalankan
+
+Klik ganda `Mulai_Dashboard.bat`, atau dari PowerShell di folder ini:
+
+```
+.\jalankan.bat server.py        # lalu buka http://127.0.0.1:8765
+```
+
+Sekali saja di laptop baru: login Earth Engine.
+
+```
+.\jalankan.bat -c "import ee; ee.Authenticate(auth_mode='localhost')"
+```
+
+ID project GEE diatur di `pengaturan.yaml`.
+
+## Struktur
+
+| Path | Isi |
+|---|---|
+| `server.py` | server HTTP lokal (pustaka standar) + API |
+| `web/` | tampilan (HTML/CSS/JS, Leaflet dari CDN) |
+| `web/panduan.js`, `web/panduan/` | halaman **Panduan** (8 video cara pakai + teks keterangan ID/EN `.vtt`, daftar di `daftar.json`) |
+| `tools/rekam_panduan/` | perekam otomatis video panduan (Chrome headless + ffmpeg); lihat README di folder itu |
+| `engine/proyek.py` | folder proyek per AoI: `proyek.yaml`, batas, grid tetap UTM 10 m |
+| `engine/gee_unduh.py` | unduh citra/DEM/DW dari GEE (setara `Klasifikasi/gee/01–03.js`, terverifikasi identik) |
+| `engine/klasifikasi.py` | adaptor: menjalankan `Klasifikasi/src` 01c → 02 → 03 → 06 dengan path proyek |
+| `engine/hasil.py` | baca luas/akurasi, pemeriksaan otomatis (QC), tile peta |
+| `engine/proyeksi.py` | proyeksi lahan terbangun: faktor → penghambat → model + uji blok → proyeksi skenario; pembaca RBI (zip gdb/shp, folder, gpkg) & RTRW |
+| `engine/unggah.py` | menyiapkan AoI, LBS, poligon digitasi (bagi latih/uji), citra unggahan (templat band, grid, reproyeksi) |
+| `proyek/<nama>_<tanggal>/` | satu folder per proyek: `data/` (unduhan GEE), `output/` (hasil), `unggahan/` |
+| `.pylib/` | pustaka Python tambahan (earthengine-api, rasterio, scikit-learn, dll.) |
+
+File kerja unduhan (`*.part.tif`) ditulis di `%LOCALAPPDATA%\BPN_Dashboard\unduh\` lalu dipindah
+ke proyek setelah lengkap, karena folder ini disinkronkan Google Drive.
+
+## Panduan video
+
+Tautan **Panduan** di kepala halaman membuka 8 video singkat (±7 menit total): mengenal tampilan,
+proyek Sentinel-2 + gambar wilayah, unggah batas, unggah citra sendiri, poligon digitasi, proyeksi,
+unduh berkas, proyek tersimpan & bahasa. Teks keterangan tampil di bawah video (bahasa mengikuti
+pilihan tampilan) dan bisa juga ditampilkan di atas video. Tautan langsung: `/?panduan=04_unggah_citra`.
+Bila tampilan dashboard berubah, buat ulang videonya dengan `tools/rekam_panduan/`.
+
+## Berbagi dengan rekan di jaringan yang sama
+
+1. Pastikan `kata_sandi` di `pengaturan.yaml` terisi (wajib; server menolak berbagi tanpa sandi).
+2. Klik ganda `Bagikan_Dashboard.bat`. Saat pertama kali, Windows Firewall akan bertanya: pilih
+   **Private networks** lalu **Allow access**.
+3. Kirim alamat yang tampil di jendela (mis. `http://192.168.x.x:8765`) dan kata sandinya ke rekan.
+   Nama pengguna bebas diisi apa saja.
+4. Tutup jendela untuk berhenti berbagi.
+
+Catatan: semua proses memakai akun/kuota GEE dan laptop pemilik server; proyek rekan tersimpan di
+`proyek/`. Sandi dikirim tanpa enkripsi (HTTP), jadi hanya untuk jaringan kantor/rumah yang tepercaya.
+
+## Tanpa dashboard (terminal)
+
+```
+.\jalankan.bat engine\proyek.py proyek\nama --aoi batas.gpkg --tahun 2016 2021 --gee-project <id>
+.\jalankan.bat engine\gee_unduh.py proyek\nama
+.\jalankan.bat engine\klasifikasi.py proyek\nama
+.\jalankan.bat engine\proyeksi.py proyek\nama      # pengaturan di proyek\nama\proyeksi.yaml
+```
+
+## Masukan opsional
+
+- **LBS**: juri sampel kelas 4. Tanpa LBS kelas 4 hanya dari Dynamic World (lemah untuk sawah).
+- **Poligon digitasi — format bebas (2026-10-13)**: setelah diunggah, dashboard menampilkan kolom kandidat +
+  nilai unik dan menebak padanan kelas (angka 1–4 atau nama: air/tambak, bangunan/permukiman, hutan/mangrove,
+  sawah/semak, dll.; `unggah.info_poligon`, `KATA_KELAS`); pengguna memeriksa/mengubah per nilai, poligon
+  tampil berwarna di peta, dan pemeriksaan otomatis memberi peringatan (kelas kosong, < 10/30 poligon,
+  poligon < 100 m², di luar wilayah). Pemetaan dikirim sebagai `poligon_tahun: {th: {token, kolom, peta}}`.
+  Templat siap pakai: `web/templat_poligon_digitasi.gpkg` (EPSG:4326, kolom `kelas` ValueMap 1–4 + warna).
+- **Poligon digitasi (format baku)**: satu berkas per tahun citra (kolom `kelas` 1–4, opsional `peran` latih/uji;
+  kolom `tahun` tidak wajib — bila ada dan berisi beberapa tahun, hanya baris tahun isian yang dipakai,
+  bila hanya berisi tahun lain ditolak). Multipolygon (mis. keluaran SCP) dipecah jadi poligon tunggal;
+  id = tahun×10000 + urutan. API lama (`poligon_uji`, satu berkas berkolom tahun) tetap diterima. Poligon `latih`
+  ikut melatih model (opsi gabungan), poligon `uji` hanya untuk akurasi. Tanpa poligon, akurasi
+  tidak dihitung.
+
+## Proyeksi
+
+Metode (keputusan 2026-10-12 di `Draft/Proyeksi`): hanya Veg. Tertutup/Kelas 4 → Terbangun, terbangun
+permanen; laju Markov per wilayah (kolom `wilayah` batas proyek) × luas kelas asal; lokasi = regresi
+logistik biner (utama) atau ANN MLP (pembanding), alokasi ranking satu langkah per periode; uji blok
+spasial 2 km (FoM, Kappa simulasi, AUC, PA/UA, r sel 1 km vs tanpa perubahan & acak).
+
+| Data | Selalu | Bila diunggah |
+|---|---|---|
+| Faktor | jarak ke terbangun, proporsi terbangun 510 m, kelas asal, lereng, elevasi | RBI: jarak jalan lokal & utama, pusat kab/kota, fasilitas umum |
+| Penghambat mutlak | badan air, lereng ≥ 40% | RBI: sempadan pantai 100 m, sempadan sungai PP 38/2011; RTRW: kawasan lindung & RTH |
+| Skenario | BAU; LBS_dilindungi (bila proyek punya LBS) | RTRW: LP2B_dilindungi (KP2B) |
+| Rekap | per wilayah | RBI: per kecamatan & desa (`ADMINISTRASIDESA_AR`) |
+
+Tanpa aturan perkotaan RTRW, sempadan sungai perkotaan memakai proksi proporsi terbangun 510 m ≥ 50%.
+Pengaturan di `proyek/<id>/proyeksi.yaml`; hasil di `proyek/<id>/output/proyeksi/{1_hasil,2_cek,3_proses}`.
+
+**Koreksi luas (2026-10-13).** `faktor_koreksi` (opsional, isian di langkah 6) mengalikan laju Markov; diisi
+dari titik cek berlabel proyek itu sendiri (luas perubahan nyata ÷ luas perubahan peta), tidak dipukul rata
+antarwilayah. Kosong = tanpa koreksi. Tahap `open_buildings` membandingkan perubahan → Terbangun di peta dengan
+bangunan baru Google Open Buildings Temporal (2016–2023, unduh GEE, disimpan di `3_proses/`) dan memberi
+peringatan bila rasio < 0,8; tahap ini tidak pernah menggagalkan proyeksi (alasan dicatat di
+`open_buildings.json`). Demo Sarbagita: faktor 0,514 (349 titik cek, `Draft/Proyeksi/src/01c_koreksi_luas.py`),
+Open Buildings 3.555 ha vs peta 5.632 ha (rasio 0,63).
+
+**Uji kesetaraan (2026-10-12)** dengan peta `Klasifikasi/output/opsi_gabungan` + data Proyeksi: faktor,
+penghambat, laju Markov, AUC/FoM/Kappa simulasi regresi logistik identik; luas proyeksi identik
+(35.361 / 39.957 ha); lokasi terbangun baru sama 98–99% (LR) dan 73–88% (ANN, peka sampel latih).
+Demo Sarbagita memakai RBI 2016, RBI 2022, RTRW Bali dari `Draft/Proyeksi/data` (hanya dibaca).
+
+## Batasan yang diketahui
+
+- Ambang konsensus & jendela musim disetel di Bali; AoI lain perlu diuji dengan poligon uji.
+- Tema gelap saja (warna kelas divalidasi untuk buta warna pada permukaan gelap).
+- Citra tanpa NIR/SWIR: saringan spektral sampel dilewati (juri DW + LBS saja); citra beda sensor
+  antartahun memunculkan perubahan palsu.
+- Unggahan file dialirkan ke `%LOCALAPPDATA%\BPN_Dashboard\unggahan_sementara\` (di luar Google Drive,
+  yang menyisipkan `desktop.ini` ke setiap folder) lalu dipindah ke `proyek/<id>/unggahan/`
+  (poligon diberi awalan `poligon_<tahun>_`). Bila pembuatan proyek gagal, folder proyek setengah jadi dihapus.
+- Salinan peta untuk tile (dengan overview) disimpan di `%LOCALAPPDATA%\BPN_Dashboard\tampilan\`.
+- AoI maksimal 2 juta ha per proyek.
+- Proyeksi: satu pengundian blok uji (acak tetap 42); proyek dengan resolusi kerja < 10 m memerlukan
+  memori besar (jarak & ketetanggaan dihitung di seluruh grid).

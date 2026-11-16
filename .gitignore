@@ -1,0 +1,21 @@
+# Pengaturan lokal (berisi kata sandi & ID project GEE) -> pakai Dashboard/pengaturan.contoh.yaml
+Dashboard/pengaturan.yaml
+
+# Data & hasil
+Dashboard/proyek/
+Klasifikasi/data/
+Klasifikasi/output/
+*.tif
+*.part.tif
+*.joblib
+
+# Pustaka Python lokal & cache
+.pylib/
+__pycache__/
+*.pyc
+node_modules/
+
+# Berkas sistem / Google Drive / arsip
+desktop.ini
+Thumbs.db
+_arsip/

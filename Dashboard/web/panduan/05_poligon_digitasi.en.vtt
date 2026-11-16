@@ -1,0 +1,37 @@
+WEBVTT
+
+1
+00:00:00.018 --> 00:00:03.938
+Manually digitised polygons make the map more accurate and allow accuracy to be measured. They are added in step 3, one slot per image year.
+
+2
+00:00:03.938 --> 00:00:11.017
+No polygons yet? Open this section to download a QGIS template and read how to prepare them.
+
+3
+00:00:11.017 --> 00:00:14.134
+Upload the 2021 polygon file in its slot. Any format works: GeoPackage, GeoJSON, or a zipped shapefile.
+
+4
+00:00:14.134 --> 00:00:16.738
+The polygons appear on the map in their class colours. Choose the column that holds the class; here it is LandCover.
+
+5
+00:00:16.738 --> 00:00:21.964
+Recognised values such as Water, Settlement, Forest, and Paddy are matched to classes 1–4 automatically. Other values, such as Cloud, are left out.
+
+6
+00:00:21.964 --> 00:00:26.876
+You can change the match for any value if needed; the polygon colours on the map update too.
+
+7
+00:00:26.876 --> 00:00:30.083
+Automatic checks warn you, for example when a class has fewer than 30 polygons.
+
+8
+00:00:30.083 --> 00:00:38.419
+Repeat for 2016. Polygons are split automatically: about 70% train the model and about 30% are used only to measure accuracy.
+
+9
+00:00:38.419 --> 00:00:43.443
+In the summary, the method becomes Combined: automatic samples plus your training polygons.

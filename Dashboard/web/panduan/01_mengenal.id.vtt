@@ -1,0 +1,53 @@
+WEBVTT
+
+1
+00:00:00.014 --> 00:00:02.924
+BhumiLens terdiri atas panel langkah kerja di sebelah kiri dan peta di sebelah kanan.
+
+2
+00:00:02.924 --> 00:00:06.639
+Urutan langkah kerja ditampilkan di bawah judul: sumber citra, wilayah, data pendukung, jalankan, hasil, dan proyeksi.
+
+3
+00:00:06.639 --> 00:00:12.150
+Untuk melihat contoh hasil yang sudah selesai, klik Lihat contoh: Sarbagita.
+
+4
+00:00:12.150 --> 00:00:15.158
+Panel di kanan atas berisi lapisan peta: klasifikasi per tahun, perubahan, confidence, citra, dan hasil proyeksi.
+
+5
+00:00:15.158 --> 00:00:18.524
+Klik 2016 untuk menampilkan peta klasifikasi tahun 2016.
+
+6
+00:00:18.524 --> 00:00:22.158
+Lapisan Perubahan 2016→2021 menampilkan lokasi yang berganti kelas.
+
+7
+00:00:22.158 --> 00:00:29.293
+Geser Transparansi untuk membandingkan peta dengan citra satelit di bawahnya.
+
+8
+00:00:29.293 --> 00:00:34.188
+Tombol ▾ menciutkan panel hasil sehingga peta terlihat lebih luas.
+
+9
+00:00:34.188 --> 00:00:45.702
+Klik di mana saja pada peta untuk melihat kelas, confidence, dan hasil proyeksi di titik tersebut.
+
+10
+00:00:45.702 --> 00:00:49.016
+Tab Ringkasan berisi luas setiap kelas dan selisihnya dibanding tahun sebelumnya.
+
+11
+00:00:49.016 --> 00:00:52.739
+Tab Akurasi berisi Overall Accuracy, Kappa, serta akurasi tiap kelas dari poligon uji.
+
+12
+00:00:52.739 --> 00:00:59.220
+Tab Luas berisi rekap luas per wilayah, sedangkan tab Perubahan berisi matriks perubahan antartahun.
+
+13
+00:00:59.220 --> 00:01:05.717
+Tab Pemeriksaan mutu berisi peringatan otomatis yang perlu diperhatikan sebelum hasil dipakai.

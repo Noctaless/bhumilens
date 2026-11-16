@@ -1,0 +1,21 @@
+WEBVTT
+
+1
+00:00:00.018 --> 00:00:03.988
+Instead of drawing, the study area can come from a boundary file, such as regency boundaries.
+
+2
+00:00:03.988 --> 00:00:09.342
+In step 2, choose Upload a boundary and select the file. Accepted formats: GeoPackage, GeoJSON, KML, or a zipped shapefile.
+
+3
+00:00:09.342 --> 00:00:11.952
+The boundary appears on the map. Each feature becomes one area; the number of areas, total size, and UTM zone are shown below.
+
+4
+00:00:11.952 --> 00:00:18.942
+Hover over an area to see its name. Classification results will be summarised per area.
+
+5
+00:00:18.942 --> 00:00:22.570
+Any coordinate system works; processing is done in UTM. Click Next to continue.

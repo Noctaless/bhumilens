@@ -1,0 +1,45 @@
+WEBVTT
+
+1
+00:00:00.011 --> 00:00:02.630
+Untuk membuat proyek baru, isi nama proyek terlebih dahulu.
+
+2
+00:00:02.630 --> 00:00:05.845
+Pilih Sentinel-2 otomatis dari Google Earth Engine. Citra diambil sendiri oleh sistem, sehingga Anda tidak perlu mengunggah citra.
+
+3
+00:00:05.845 --> 00:00:10.986
+Pilih tahun yang akan diklasifikasi. Dua tahun atau lebih diperlukan untuk melihat perubahan dan membuat proyeksi.
+
+4
+00:00:10.986 --> 00:00:15.588
+Tentukan wilayah kajian. Pilih Gambar di peta.
+
+5
+00:00:15.588 --> 00:00:24.767
+Klik ikon poligon di kiri atas peta, lalu klik sudut-sudut wilayah satu per satu.
+
+6
+00:00:24.767 --> 00:00:30.638
+Klik titik pertama untuk menutup poligon. Setiap bentuk yang digambar menjadi satu wilayah.
+
+7
+00:00:30.638 --> 00:00:34.442
+LBS Nasional 2024 dipakai otomatis sebagai acuan kelas sawah. Anda juga dapat mengunggah LBS lain atau tidak memakai LBS.
+
+8
+00:00:34.442 --> 00:00:39.429
+Poligon digitasi bersifat opsional; caranya dijelaskan pada video tersendiri.
+
+9
+00:00:39.429 --> 00:00:42.447
+Periksa ringkasan proyek sebelum dijalankan.
+
+10
+00:00:42.447 --> 00:00:47.973
+Klik Buat proyek dan jalankan. Citra diunduh dari Google Earth Engine lalu diklasifikasi; lamanya beberapa menit sampai puluhan menit, tergantung luas wilayah.
+
+11
+00:00:47.973 --> 00:00:55.959
+Kemajuan tampil pada bilah proses. Setelah selesai, setiap tahap ditandai ✓ dan hasilnya langsung tampil di peta. Contoh: proyek Karawang.

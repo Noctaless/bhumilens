@@ -1,0 +1,397 @@
+{
+ "dibuat": "2026-10-14",
+ "video": [
+  {
+   "id": "01_mengenal",
+   "judul": {
+    "id": "Mengenal tampilan dan membaca hasil",
+    "en": "Getting to know the screen and reading results"
+   },
+   "ringkas": {
+    "id": "Membuka proyek contoh, berganti lapisan peta, mengklik peta, dan membaca tab hasil.",
+    "en": "Open the example project, switch map layers, click the map, and read the results tabs."
+   },
+   "durasi": {
+    "id": 65.7,
+    "en": 66.3
+   },
+   "bab": {
+    "id": [
+     {
+      "t": 0,
+      "teks": "Tampilan utama"
+     },
+     {
+      "t": 6.6,
+      "teks": "Membuka contoh"
+     },
+     {
+      "t": 12.2,
+      "teks": "Lapisan peta"
+     },
+     {
+      "t": 29.3,
+      "teks": "Klik di peta"
+     },
+     {
+      "t": 45.7,
+      "teks": "Panel hasil"
+     }
+    ],
+    "en": [
+     {
+      "t": 0,
+      "teks": "Main screen"
+     },
+     {
+      "t": 6.7,
+      "teks": "Opening the example"
+     },
+     {
+      "t": 13.2,
+      "teks": "Map layers"
+     },
+     {
+      "t": 29.9,
+      "teks": "Clicking the map"
+     },
+     {
+      "t": 46.2,
+      "teks": "Results panel"
+     }
+    ]
+   }
+  },
+  {
+   "id": "02_proyek_gee",
+   "judul": {
+    "id": "Membuat proyek dengan Sentinel-2 otomatis",
+    "en": "Creating a project with automatic Sentinel-2"
+   },
+   "ringkas": {
+    "id": "Memilih tahun, menggambar wilayah kajian di peta, lalu menjalankan klasifikasi.",
+    "en": "Pick years, draw the study area on the map, then run the classification."
+   },
+   "durasi": {
+    "id": 56,
+    "en": 56
+   },
+   "bab": {
+    "id": [
+     {
+      "t": 0,
+      "teks": "Langkah 1: Sumber citra"
+     },
+     {
+      "t": 11,
+      "teks": "Langkah 2: Menggambar wilayah"
+     },
+     {
+      "t": 30.6,
+      "teks": "Langkah 3: Data pendukung"
+     },
+     {
+      "t": 39.4,
+      "teks": "Langkah 4: Jalankan"
+     },
+     {
+      "t": 48,
+      "teks": "Setelah proses selesai"
+     }
+    ],
+    "en": [
+     {
+      "t": 0,
+      "teks": "Step 1: Imagery source"
+     },
+     {
+      "t": 10.9,
+      "teks": "Step 2: Drawing the area"
+     },
+     {
+      "t": 30.6,
+      "teks": "Step 3: Supporting data"
+     },
+     {
+      "t": 39.4,
+      "teks": "Step 4: Run"
+     },
+     {
+      "t": 48,
+      "teks": "When processing finishes"
+     }
+    ]
+   }
+  },
+  {
+   "id": "03_unggah_batas",
+   "judul": {
+    "id": "Mengunggah batas wilayah",
+    "en": "Uploading an area boundary"
+   },
+   "ringkas": {
+    "id": "Memakai berkas batas (GeoPackage, GeoJSON, KML, shapefile .zip) sebagai wilayah kajian.",
+    "en": "Use a boundary file (GeoPackage, GeoJSON, KML, zipped shapefile) as the study area."
+   },
+   "durasi": {
+    "id": 22.5,
+    "en": 22.6
+   },
+   "bab": {
+    "id": [
+     {
+      "t": 0.1,
+      "teks": "Unggah batas wilayah"
+     }
+    ],
+    "en": [
+     {
+      "t": 0,
+      "teks": "Upload an area boundary"
+     }
+    ]
+   }
+  },
+  {
+   "id": "04_unggah_citra",
+   "judul": {
+    "id": "Mengunggah citra sendiri",
+    "en": "Uploading your own imagery"
+   },
+   "ringkas": {
+    "id": "Mengunggah GeoTIFF per tahun, memeriksa urutan band, lalu memilih cakupan: seluruh citra, batas, atau area yang digambar.",
+    "en": "Upload a GeoTIFF per year, check the band order, then choose the extent: whole image, boundary, or a drawn area."
+   },
+   "durasi": {
+    "id": 52,
+    "en": 52.2
+   },
+   "bab": {
+    "id": [
+     {
+      "t": 0.1,
+      "teks": "Memilih citra sendiri"
+     },
+     {
+      "t": 4.5,
+      "teks": "Mengunggah citra per tahun"
+     },
+     {
+      "t": 14.9,
+      "teks": "Jenis citra dan band"
+     },
+     {
+      "t": 25.5,
+      "teks": "Wilayah: seluruh cakupan citra"
+     },
+     {
+      "t": 31.8,
+      "teks": "Wilayah: potong dengan batas"
+     },
+     {
+      "t": 39.5,
+      "teks": "Wilayah: gambar area"
+     }
+    ],
+    "en": [
+     {
+      "t": 0.1,
+      "teks": "Using your own imagery"
+     },
+     {
+      "t": 4.5,
+      "teks": "Uploading imagery per year"
+     },
+     {
+      "t": 14.9,
+      "teks": "Image type and bands"
+     },
+     {
+      "t": 25.5,
+      "teks": "Area: the full image extent"
+     },
+     {
+      "t": 31.8,
+      "teks": "Area: clip to a boundary"
+     },
+     {
+      "t": 39.5,
+      "teks": "Area: draw an area"
+     }
+    ]
+   }
+  },
+  {
+   "id": "05_poligon_digitasi",
+   "judul": {
+    "id": "Menambahkan poligon digitasi",
+    "en": "Adding digitised polygons"
+   },
+   "ringkas": {
+    "id": "Mengunggah poligon per tahun dan mencocokkan nilai kolom dengan kelas 1–4.",
+    "en": "Upload polygons per year and match column values to classes 1–4."
+   },
+   "durasi": {
+    "id": 43.5,
+    "en": 43.4
+   },
+   "bab": {
+    "id": [
+     {
+      "t": 0,
+      "teks": "Poligon digitasi"
+     },
+     {
+      "t": 11,
+      "teks": "Mengunggah dan mencocokkan kelas"
+     },
+     {
+      "t": 30.1,
+      "teks": "Tahun lain dan pembagian latih/uji"
+     }
+    ],
+    "en": [
+     {
+      "t": 0,
+      "teks": "Digitised polygons"
+     },
+     {
+      "t": 11,
+      "teks": "Uploading and matching classes"
+     },
+     {
+      "t": 30.1,
+      "teks": "Other years and the train/test split"
+     }
+    ]
+   }
+  },
+  {
+   "id": "06_proyeksi",
+   "judul": {
+    "id": "Menjalankan dan membaca proyeksi",
+    "en": "Running and reading the projection"
+   },
+   "ringkas": {
+    "id": "Pengaturan proyeksi lahan terbangun, skenario, validasi model, serta faktor dan penghambat.",
+    "en": "Built-up projection settings, scenarios, model validation, and factors and constraints."
+   },
+   "durasi": {
+    "id": 58.1,
+    "en": 57.8
+   },
+   "bab": {
+    "id": [
+     {
+      "t": 0,
+      "teks": "Pengaturan proyeksi"
+     },
+     {
+      "t": 27.8,
+      "teks": "Hasil proyeksi"
+     }
+    ],
+    "en": [
+     {
+      "t": 0,
+      "teks": "Projection settings"
+     },
+     {
+      "t": 27.8,
+      "teks": "Projection results"
+     }
+    ]
+   }
+  },
+  {
+   "id": "07_unduh",
+   "judul": {
+    "id": "Mengunduh berkas hasil",
+    "en": "Downloading result files"
+   },
+   "ringkas": {
+    "id": "Memilih kelompok atau berkas tertentu, melihat perkiraan waktu, lalu mengunduh .zip.",
+    "en": "Choose groups or individual files, check the time estimate, and download the .zip."
+   },
+   "durasi": {
+    "id": 33.6,
+    "en": 33.7
+   },
+   "bab": {
+    "id": [
+     {
+      "t": 0,
+      "teks": "Membuka jendela unduh"
+     },
+     {
+      "t": 5.9,
+      "teks": "Memilih berkas"
+     },
+     {
+      "t": 23.4,
+      "teks": "Mengemas dan mengunduh"
+     }
+    ],
+    "en": [
+     {
+      "t": 0,
+      "teks": "Opening the download window"
+     },
+     {
+      "t": 6,
+      "teks": "Choosing files"
+     },
+     {
+      "t": 23.5,
+      "teks": "Packaging and downloading"
+     }
+    ]
+   }
+  },
+  {
+   "id": "08_proyek_tersimpan",
+   "judul": {
+    "id": "Proyek tersimpan, metode, dan bahasa",
+    "en": "Saved projects, method, and language"
+   },
+   "ringkas": {
+    "id": "Membuka kembali proyek, membaca Tentang metode, dan mengganti bahasa tampilan.",
+    "en": "Reopen a project, read About the method, and switch the display language."
+   },
+   "durasi": {
+    "id": 32.3,
+    "en": 32.2
+   },
+   "bab": {
+    "id": [
+     {
+      "t": 0,
+      "teks": "Membuka proyek tersimpan"
+     },
+     {
+      "t": 10.1,
+      "teks": "Tentang metode"
+     },
+     {
+      "t": 19.9,
+      "teks": "Bahasa tampilan"
+     }
+    ],
+    "en": [
+     {
+      "t": 0,
+      "teks": "Opening a saved project"
+     },
+     {
+      "t": 10.1,
+      "teks": "About the method"
+     },
+     {
+      "t": 19.8,
+      "teks": "Display language"
+     }
+    ]
+   }
+  }
+ ]
+}

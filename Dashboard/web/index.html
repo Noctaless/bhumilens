@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BhumiLens</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2713%27 fill=%27%232ec4a6%27/%3E%3Cpath d=%27M6 20q6-8 10-2t10-6%27 stroke=%27%2304231d%27 stroke-width=%273%27 fill=%27none%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="#2ec4a6" stroke-width="2"/><path d="M4 20q6-9 12-3t12-7" stroke="#2ec4a6" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M6 25q5-5 10-2t10-4" stroke="#f5b642" stroke-width="2" fill="none" stroke-linecap="round" opacity=".9"/><circle cx="22" cy="10" r="2.3" fill="#f5b642"/></svg>
+    <b>Bhumi<i>Lens</i></b><span class="tag">Prototipe</span></div>
+  <span class="tagline">Klasifikasi tutupan lahan dan proyeksi pertumbuhan lahan terbangun dari berbagai jenis citra satelit.</span>
+  <div class="sp"></div>
+  <a class="lk tb" id="bTentang" role="button" tabindex="0"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="4.9" r="1" fill="currentColor"/></svg><span>Tentang metode</span></a>
+  <select id="pilihProyek" title="Buka proyek yang tersimpan"><option value="">Buka proyek tersimpan…</option></select>
+  <button class="cta" id="bDemo">Lihat contoh: Sarbagita</button>
+</header>
+<div class="steps" id="steps">
+  <span data-s="1"><b>1</b>Sumber citra</span><span class="sep">&rarr;</span>
+  <span data-s="2"><b>2</b>Wilayah</span><span class="sep">&rarr;</span>
+  <span data-s="3"><b>3</b>Data pendukung (opsional)</span><span class="sep">&rarr;</span>
+  <span data-s="4"><b>4</b>Jalankan</span><span class="sep">&rarr;</span>
+  <span data-s="5"><b>5</b>Hasil</span><span class="sep">&rarr;</span>
+  <span data-s="6"><b>6</b>Proyeksi</span><span class="sep">&rarr;</span>
+  <span data-s="7"><b>7</b>Verifikasi lapangan</span>
+</div>
+
+<aside id="aside">
+  <!-- Ringkasan proyek yang sedang dibuka (menggantikan kartu 1-3) -->
+  <div class="card" id="cProyek" hidden><h3><em>✓</em><span id="pNama">Proyek</span></h3><div class="bd">
+    <div id="pRingkas" class="ringkas"></div>
+    <button class="ghost" id="bBaru" style="margin-top:10px">+ Proyek baru</button>
+  </div></div>
+
+  <div class="card" id="c1"><h3 data-tg="c1"><em>1</em><span>Sumber citra</span></h3><div class="bd">
+    <label>Nama proyek</label><input id="nama" placeholder="Contoh: Kabupaten Klungkung">
+    <label>Citra yang akan diklasifikasi</label>
+    <label class="radio"><input type="radio" name="sumber" value="gee" checked>
+      <span><b>Sentinel-2 otomatis dari Google Earth Engine</b><br><small>Direkomendasikan. Citra diambil sesuai wilayah yang ditentukan pada langkah 2, berupa komposit musim kemarau dan musim hujan dengan resolusi 10 m serta penyaringan awan (Cloud Score+).</small></span></label>
+    <label class="radio"><input type="radio" name="sumber" value="unggah">
+      <span><b>Citra milik pengguna</b><br><small>Berkas GeoTIFF dari berbagai sensor, antara lain Sentinel, Landsat, PlanetScope, SPOT, foto udara, dan drone RGB. Wilayah analisis mengikuti cakupan citra.</small></span></label>
+    <div id="sGee">
+      <label>Tahun</label><div class="chips" id="chTahun"></div>
+      <div class="hint">Pilih dua tahun atau lebih untuk analisis perubahan. Data tersedia mulai tahun 2016.</div>
+    </div>
+    <div id="sUnggah" hidden>
+      <div id="baris"></div>
+      <button class="ghost" id="bTambahTahun" style="margin-top:6px">+ Tambah tahun</button>
+      <label>Jenis citra (menentukan urutan band dan skala nilai piksel)</label><select id="templat"></select>
+      <div id="atur" hidden>
+        <label>Urutan band pada berkas</label>
+        <div id="urutBand"></div>
+        <div id="iBand" class="hint"></div>
+        <details id="lanjutan"><summary class="hint">Pengaturan lanjutan: konversi nilai piksel (<span id="ringkasSkala"></span>)</summary>
+          <div class="row"><div><label>Skala</label><input id="skala" type="number" step="any" value="0.0001"></div>
+            <div><label>Offset</label><input id="offset" type="number" step="any" value="0"></div></div>
+          <div class="hint">Skala dan offset mengonversi nilai piksel pada berkas menjadi reflektan (0–1) yang
+            digunakan model, dengan rumus: reflektan = nilai piksel × skala + offset. Nilai ini terisi otomatis
+            sesuai jenis citra. Ubah hanya apabila citra menggunakan satuan lain; rujuk metadata atau
+            dokumentasi penyedia citra.</div>
+        </details>
+      </div>
+      <label>Resolusi kerja</label><select id="resolusi">
+        <option value="">Sesuai resolusi asli citra</option><option value="2">2 m</option><option value="5">5 m</option>
+        <option value="10">10 m</option><option value="30">30 m</option></select>
+      <div class="hint">Resolusi yang lebih kasar mempercepat proses dan memperkecil ukuran data. Pilihan akan disesuaikan setelah citra diunggah.</div>
+      <div id="iCitra" class="info"></div>
+      <div class="hint">Data elevasi (DEM) dan Dynamic World (acuan pemilihan sampel latih) tetap diambil otomatis dari Google Earth Engine dan diselaraskan dengan grid citra ini.</div>
+    </div>
+    <div id="e2" class="err"></div>
+    <div style="margin-top:12px"><button data-buka="c2">Lanjut</button></div>
+  </div></div>
+
+  <div class="card closed" id="c2"><h3 data-tg="c2"><em>2</em><span>Wilayah</span></h3><div class="bd">
+    <div id="tanyaW" class="tanya"></div>
+    <label class="radio" id="tA3" hidden><input type="radio" name="aoi" data-aoi="3">
+      <span><b>Seluruh cakupan citra yang diunggah</b><br><small>Tidak memerlukan berkas batas. Wilayah analisis adalah bagian citra yang memiliki data pada semua tahun, ditampilkan dengan warna hijau pada peta.</small></span></label>
+    <label class="radio" id="tA1"><input type="radio" name="aoi" data-aoi="1" checked>
+      <span><b id="tA1b">Unggah batas wilayah</b><br><small id="tA1s"></small></span></label>
+    <div id="aoi1" class="sub"><input type="file" id="fAoi" accept=".gpkg,.geojson,.json,.kml,.zip">
+      <div class="hint">Format yang diterima: GeoPackage, GeoJSON, KML, atau shapefile dalam berkas .zip. Setiap fitur mewakili satu wilayah, misalnya satu kabupaten. Sistem koordinat apa pun dapat digunakan; pemrosesan dilakukan dalam UTM.</div></div>
+    <label class="radio" id="tA2"><input type="radio" name="aoi" data-aoi="2">
+      <span><b id="tA2b">Gambar di peta</b><br><small id="tA2s"></small></span></label>
+    <div id="aoi2" class="sub" hidden><div class="hint">Gunakan ikon poligon atau persegi di kiri atas peta. Setiap bentuk yang digambar mewakili satu wilayah.</div></div>
+    <div id="aoi3" hidden></div>
+    <div id="iAoi" class="info"></div><div id="iCakup" class="info"></div><div id="e1" class="err"></div>
+    <div style="margin-top:12px"><button data-buka="c3">Lanjut</button></div>
+  </div></div>
+
+  <div class="card closed" id="c3"><h3 data-tg="c3"><em>3</em><span>Data pendukung (opsional)</span></h3><div class="bd">
+    <label>LBS (Lahan Baku Sawah)</label>
+    <div class="hint" style="margin-top:0">Digunakan sebagai acuan sampel kelas sawah. Tanpa LBS, sampel sawah hanya berasal dari Dynamic World sehingga hasilnya kurang akurat.</div>
+    <label class="radio" id="rLbsN"><input type="radio" name="lbs" value="nasional" checked>
+      <span><b id="lbsNamaN">LBS Nasional 2024</b> (bawaan)<br><small id="lbsKetN">Tidak perlu mengunggah berkas; LBS dipotong otomatis sesuai wilayah kajian.</small></span></label>
+    <label class="radio"><input type="radio" name="lbs" value="unggah">
+      <span><b>Unggah LBS lain</b><br><small>Misalnya LBS versi terbaru atau hasil pemutakhiran daerah.</small></span></label>
+    <div id="lbsUnggah" class="sub" hidden><input type="file" id="fLbs" accept=".gpkg,.geojson,.json,.zip"></div>
+    <label class="radio"><input type="radio" name="lbs" value="tidak">
+      <span><b>Tanpa LBS</b><br><small>Sampel sawah hanya dari Dynamic World.</small></span></label>
+    <div id="iLbs" class="info"></div>
+    <label>Poligon digitasi manual (opsional, satu berkas per tahun)</label>
+    <div class="hint">Setiap tahun memiliki poligon digitasinya sendiri, sehingga tersedia satu isian untuk setiap tahun citra. Format berkas bebas: setelah diunggah, Anda cukup memilih kolom yang berisi kelas dan memeriksa padanan setiap nilainya (misalnya "Sawah" → kelas 4). Sebagian poligon (±70%) digunakan untuk melatih model sehingga peta menjadi lebih tepat; sisanya (±30%) <b>hanya</b> digunakan untuk mengukur akurasi.</div>
+    <details class="defkelas"><summary class="hint">Belum punya poligon? Cara menyiapkannya</summary>
+      <ol class="hint langkah-pol">
+        <li><a href="templat_poligon_digitasi.gpkg" download>Unduh templat poligon (.gpkg)</a> lalu buka di QGIS. Kolom <code>kelas</code> sudah berupa pilihan 1–4 dan warnanya sudah diatur.</li>
+        <li>Tampilkan citra resolusi tinggi sebagai acuan (Google Satellite atau Esri World Imagery) pada tahun yang sama dengan citra.</li>
+        <li>Aktifkan mode edit, lalu gambar poligon kecil (±20 × 20 m sampai 1 ha) di area yang <b>seragam</b>: satu poligon hanya berisi satu kelas.</li>
+        <li>Sebar poligon ke seluruh wilayah kajian, minimal 30 poligon per kelas. Jangan menumpuk di satu lokasi yang mudah.</li>
+        <li>Simpan, lalu unggah berkas .gpkg tersebut pada isian tahun yang sesuai. Untuk tahun lain, salin templat dan ulangi.</li>
+      </ol>
+    </details>
+    <div id="polTahun"></div>
+    <details class="defkelas"><summary class="hint">Definisi kode kelas 1–4</summary>
+    <table class="kelas">
+      <tr><th>Kode</th><th>Kelas</th><th>Cakupan</th></tr>
+      <tr><td>1</td><td><i class="sw" style="background:#3987e5"></i> Badan Air</td><td>Sungai, danau, waduk, serta tambak dan empang.</td></tr>
+      <tr><td>2</td><td><i class="sw" style="background:#e66767"></i> Lahan Terbangun</td><td>Bangunan, jalan, dan permukaan yang diperkeras.</td></tr>
+      <tr><td>3</td><td><i class="sw" style="background:#1f9a1f"></i> Vegetasi Tertutup</td><td>Hutan, mangrove, dan perkebunan monokultur bertajuk rapat (tidak termasuk pekarangan).</td></tr>
+      <tr><td>4</td><td><i class="sw" style="background:#e6a300"></i> Sawah dan Vegetasi/Lahan Terbuka</td><td>Sawah pada semua fase (tergenang, vegetatif, panen, bera), tegalan atau ladang, semak, rumput, tanah terbuka, pasir, serta pekarangan dan kebun campur di sekitar permukiman.</td></tr>
+    </table>
+    </details>
+    <div id="e3" class="err"></div>
+    <div style="margin-top:12px"><button data-buka="c4">Lanjut</button></div>
+  </div></div>
+
+  <div class="card closed" id="c4"><h3 data-tg="c4"><em>4</em><span>Jalankan</span></h3><div class="bd">
+    <div id="rangkum" class="ringkas"></div>
+    <button id="bRun">Buat proyek dan jalankan</button>
+    <div class="bar"><div id="pb"></div></div><div id="pm" class="hint">Proses belum dimulai.</div>
+    <div id="tahapan"></div>
+    <details><summary class="hint">Catatan proses (log)</summary><pre id="lg"></pre></details>
+    <div id="e4" class="err"></div>
+  </div></div>
+
+  <div class="card closed" id="c6" hidden><h3 data-tg="c6"><em>6</em><span>Proyeksi lahan terbangun</span></h3><div class="bd">
+    <div class="hint" style="margin-top:0">Memproyeksikan pertumbuhan Lahan Terbangun dari tren dua peta klasifikasi. Luas pertumbuhan dihitung dengan laju rantai Markov per wilayah, sedangkan lokasinya ditentukan oleh model peluang dari faktor pendorong. Lahan terbangun dianggap permanen dan hanya Vegetasi Tertutup serta Kelas 4 yang dapat berubah menjadi lahan terbangun.</div>
+    <label>Periode kalibrasi (tren yang dilanjutkan ke masa depan)</label>
+    <div id="prPeriodeTetap" class="info" style="margin-top:0"></div>
+    <div class="row" id="prPeriodePilih"><div><label>Tahun awal</label><select id="prT0"></select></div>
+      <div><label>Tahun akhir</label><select id="prT1"></select></div></div>
+    <label>Proyeksi sampai tahun</label><select id="prLangkah"></select>
+    <div id="prTahun" class="hint"></div>
+    <label>Penentu lokasi</label>
+    <label class="radio"><input type="checkbox" checked disabled>
+      <span><b>Regresi logistik biner</b> (model utama)<br><small>Koefisien setiap faktor dapat dibaca dan dijelaskan.</small></span></label>
+    <label class="radio"><input type="checkbox" id="prAnn">
+      <span><b>ANN (MLP) sebagai pembanding</b><br><small>Dilatih dengan data, faktor, dan jatah luas yang sama. Hasilnya ditampilkan sebagai rentang ketidakpastian model. Waktu proses bertambah beberapa menit.</small></span></label>
+
+    <label>Faktor koreksi luas (opsional)</label>
+    <div class="hint" style="margin-top:0">Peta perubahan dapat memuat perubahan palsu, sehingga laju Markov terlalu tinggi. Bila Anda sudah mengukur luas perubahan nyata dengan titik cek berlabel, isi faktor = luas perubahan nyata ÷ luas perubahan menjadi lahan terbangun di peta (misalnya 0,51). Faktor ini khas untuk wilayah dan periode proyek ini; jangan memakai angka dari wilayah lain. Kosongkan bila tanpa koreksi. Pembanding Open Buildings pada tab Validasi model memberi petunjuk apakah koreksi diperlukan.</div>
+    <div class="row"><div><input id="prFk" type="number" min="0.01" max="2" step="0.001" placeholder="tanpa koreksi"></div>
+      <div style="flex:2"><input id="prFkSumber" type="text" maxlength="200" placeholder="Sumber, misalnya 349 titik cek, CI95 0,23–0,80"></div></div>
+
+    <label>RBI 1:25.000 kondisi tahun awal kalibrasi (opsional)</label>
+    <div class="hint" style="margin-top:0">Berkas .zip berisi File Geodatabase (.gdb) atau shapefile RBI (boleh beberapa folder per kabupaten), atau .gpkg. Menambah faktor jarak ke jalan, pusat kabupaten/kota, dan fasilitas umum; penghambat sempadan pantai dan sungai; serta rekapitulasi per desa.</div>
+    <div id="prSlot_rbi" class="slot"></div>
+    <label>RBI terbaru untuk jalan saat proyeksi (opsional)</label>
+    <div class="hint" style="margin-top:0">Jika diunggah, jarak ke jalan pada langkah proyeksi dihitung dari RBI ini (kondisi jaringan jalan terbaru). Jika tidak, jalan dari RBI di atas tetap dipakai.</div>
+    <div id="prSlot_rbi_proyeksi" class="slot"></div>
+    <label>RTRW pola ruang (opsional)</label>
+    <div class="hint" style="margin-top:0">Berkas .zip berisi shapefile, .gpkg, atau .geojson. Setelah diunggah, tandai nilai yang termasuk kawasan lindung (penghambat mutlak), KP2B (skenario LP2B dilindungi bila LP2B tidak diunggah), dan kawasan perkotaan (lebar sempadan sungai).</div>
+    <div id="prSlot_rtrw" class="slot"></div>
+    <div id="prAturan" hidden></div>
+    <label>LP2B (opsional)</label>
+    <div class="hint" style="margin-top:0">Poligon LP2B atau usulan LP2B (.zip berisi shapefile, .gpkg, atau .geojson). Seluruh poligon dianggap LP2B dan dikunci pada skenario LP2B dilindungi. Jika diunggah, KP2B dari RTRW tidak dipakai untuk skenario tersebut.</div>
+    <div id="prSlot_lp2b" class="slot"></div>
+
+    <h4 class="sub-judul">Yang akan digunakan</h4>
+    <div id="prRingkas" class="ringkas"></div>
+    <button id="bProy" style="margin-top:12px">Jalankan proyeksi</button>
+    <div class="bar"><div id="pb2"></div></div><div id="pm2" class="hint">Proyeksi belum dijalankan.</div>
+    <div id="tahapan2"></div>
+    <details><summary class="hint">Catatan proses proyeksi (log)</summary><pre id="lg2"></pre></details>
+    <div id="e6" class="err"></div>
+  </div></div>
+  <div class="card closed" id="c7" hidden><h3 data-tg="c7"><em>7</em><span>Verifikasi lapangan</span></h3><div class="bd">
+    <div class="hint" style="margin-top:0">Membandingkan kelas tutupan lahan hasil kegiatan lapangan dengan peta klasifikasi dan peta proyeksi. Hasilnya berupa akurasi peta (Overall Accuracy, Kappa, Producer's dan User's Accuracy) serta ketepatan proyeksi (Figure of Merit, presisi, kelengkapan).</div>
+    <div id="vaForm"></div>
+    <button id="bVal" style="margin-top:12px">Hitung verifikasi</button>
+    <div id="vaMsg" class="hint"></div><div id="e7" class="err"></div>
+  </div></div>
+  <div class="foot">Prototipe untuk keperluan analisis SIG. Bukan produk resmi Kementerian ATR/BPN.</div>
+</aside>
+
+<main>
+  <div id="map"></div>
+  <button class="pegangan" id="pgKiri" title="Ciutkan panel langkah">‹</button>
+  <button class="pegangan" id="pgKanan" title="Ciutkan panel lapisan">›</button>
+  <div class="lg" id="legend">
+    <div id="lyBtns"></div>
+    <div id="lyProy" class="lyproy" hidden>
+      <div class="row"><select id="selSk" title="Skenario"></select><select id="selAlg" title="Penentu lokasi"></select></div>
+    </div>
+    <h4 id="lgJudul">Kelas</h4><div id="lgItems"></div>
+    <h4 style="margin-top:8px">Transparansi</h4><input type="range" id="op" min="0" max="1" step=".05" value=".85">
+    <h4 style="margin-top:8px">Peta latar</h4>
+    <div class="ly"><button data-dasar="esri" class="on">Satelit</button><button data-dasar="osm">OSM</button></div>
+    <div class="hint">Klik pada peta untuk melihat kelas, confidence, dan hasil proyeksi di titik tersebut.</div>
+  </div>
+  <div id="dock">
+    <nav><button class="on" data-p="pK">Ringkasan</button><button data-p="pA">Akurasi</button><button data-p="pL">Luas</button>
+      <button data-p="pP">Perubahan</button><button data-p="pQ">Pemeriksaan mutu</button>
+      <button data-p="pR" id="tabProy" hidden>Proyeksi</button><button data-p="pV" id="tabVal" hidden>Verifikasi lapangan</button><div class="sp"></div>
+      <button id="dl" class="btn">Unduh berkas…</button><button class="ghost kecil" id="bLipat" title="Ciutkan panel">▾</button></nav>
+    <div class="pane" id="pK"></div><div class="pane" id="pA" hidden></div><div class="pane" id="pL" hidden></div>
+    <div class="pane" id="pP" hidden></div><div class="pane" id="pQ" hidden></div><div class="pane" id="pR" hidden></div><div class="pane" id="pV" hidden></div>
+  </div>
+</main>
+
+<div id="about"><div class="box">
+  <h2>BhumiLens</h2>
+  <p>BhumiLens adalah perangkat klasifikasi tutupan lahan ke dalam empat kelas (Badan Air, Lahan Terbangun, Vegetasi Tertutup, serta Sawah dan Vegetasi/Lahan Terbuka) untuk wilayah mana pun di Indonesia, menggunakan citra yang diambil otomatis maupun citra milik pengguna.</p>
+  <h4>Kelas tutupan lahan</h4>
+  <table class="kelas">
+      <tr><th>Kode</th><th>Kelas</th><th>Cakupan</th></tr>
+      <tr><td>1</td><td><i class="sw" style="background:#3987e5"></i> Badan Air</td><td>Sungai, danau, waduk, serta tambak dan empang.</td></tr>
+      <tr><td>2</td><td><i class="sw" style="background:#e66767"></i> Lahan Terbangun</td><td>Bangunan, jalan, dan permukaan yang diperkeras.</td></tr>
+      <tr><td>3</td><td><i class="sw" style="background:#1f9a1f"></i> Vegetasi Tertutup</td><td>Hutan, mangrove, dan perkebunan monokultur bertajuk rapat (tidak termasuk pekarangan).</td></tr>
+      <tr><td>4</td><td><i class="sw" style="background:#e6a300"></i> Sawah dan Vegetasi/Lahan Terbuka</td><td>Sawah pada semua fase (tergenang, vegetatif, panen, bera), tegalan atau ladang, semak, rumput, tanah terbuka, pasir, serta pekarangan dan kebun campur di sekitar permukiman.</td></tr>
+    </table>
+  <h4>Alur metode</h4>
+  <ul>
+    <li><b>Citra</b>: Sentinel-2 L1C (harmonized) dari Google Earth Engine dengan penyaringan awan Cloud Score+ dan komposit median musim kemarau serta musim hujan, atau citra unggahan pengguna dengan urutan band dan skala yang disesuaikan menurut jenis citra. Data elevasi dan lereng diambil dari Copernicus DEM.</li>
+    <li><b>Sampel latih otomatis (konsensus)</b>: piksel dipilih apabila Dynamic World menunjukkan kelas yang sama dengan tingkat keyakinan tinggi sepanjang tahun, LBS menunjukkan sawah, dan indeks NDVI/MNDWI (apabila band tersedia) mendukung.</li>
+    <li><b>Metode gabungan</b>: apabila tersedia poligon digitasi manual, sebagian poligon turut melatih model, sedangkan sisanya disisihkan khusus untuk pengujian.</li>
+    <li><b>Klasifikasi</b>: Random Forest dengan jumlah pohon yang ditentukan dari kurva galat OOB, menggunakan fitur reflektan, indeks spektral, tekstur, antarmusim, dan DEM, kemudian dihaluskan dengan filter mayoritas 3×3.</li>
+    <li><b>Validasi</b>: menggunakan poligon uji yang tidak pernah dipakai untuk melatih model, dengan ukuran Overall Accuracy, Kappa, Producer's Accuracy, User's Accuracy, dan selang kepercayaan 95% (bootstrap per poligon).</li>
+  </ul>
+  <h4>Proyeksi lahan terbangun</h4>
+  <ul>
+    <li><b>Peta kalibrasi</b>: dua peta klasifikasi. Lahan terbangun dianggap permanen; piksel terbangun pada peta awal yang berubah menjadi kelas lain dianggap salah klasifikasi peta awal. Hanya perubahan Vegetasi Tertutup dan Kelas 4 menjadi lahan terbangun yang dimodelkan.</li>
+    <li><b>Berapa luas</b>: laju rantai Markov per wilayah (porsi setiap kelas asal yang menjadi lahan terbangun dalam satu periode kalibrasi) dikalikan luas kelas asal pada awal setiap langkah.</li>
+    <li><b>Di mana</b>: regresi logistik biner (model utama) atau ANN (pembanding) dari faktor pendorong: jarak ke lahan terbangun, proporsi lahan terbangun di sekitar, kelas asal, lereng, elevasi, serta jarak ke jalan, pusat kabupaten/kota, dan fasilitas umum apabila RBI tersedia. Jatah luas diberikan kepada piksel berpeluang tertinggi yang tidak terkena penghambat.</li>
+    <li><b>Penghambat dan skenario</b>: penghambat mutlak berupa badan air, lereng ≥ 40%, serta sempadan pantai, sempadan sungai, dan kawasan lindung RTRW apabila datanya tersedia. Skenario BAU hanya memakai penghambat mutlak; skenario LP2B dilindungi dan LBS dilindungi menambahkan LP2B (atau KP2B RTRW bila LP2B tidak diunggah) atau LBS sebagai penghambat dengan jatah luas yang sama.</li>
+    <li><b>Validasi</b>: simulasi periode kalibrasi pada blok spasial 2 km yang tidak dipakai untuk belajar, dengan ukuran Figure of Merit, Kappa simulasi, AUC, Producer's/User's Accuracy perubahan, dan korelasi jumlah perubahan per sel 1 km, dibandingkan dengan model tanpa perubahan dan lokasi acak.</li>
+  </ul>
+  <h4>Catatan</h4>
+  <p>Tanpa poligon uji, angka akurasi tidak ditampilkan. Hasil cross validation model hanya menunjukkan kesesuaian dengan acuan sampel dan bukan merupakan akurasi peta. Proyeksi mengasumsikan laju periode kalibrasi berlanjut; hasilnya adalah gambaran tren, bukan kepastian.</p>
+  <p class="foot">Prototipe untuk keperluan analisis SIG. Bukan produk resmi Kementerian ATR/BPN.</p>
+  <button id="bTutup">Tutup</button>
+</div></div>
+<div id="unduh"><div class="box">
+  <h2>Unduh berkas proyek</h2>
+  <p class="hint" style="margin-top:0">Pilih berkas yang ingin diunduh. Semua berkas pilihan dikemas dalam satu berkas .zip. Berkas besar, misalnya citra, memerlukan waktu lebih lama.</p>
+  <div id="udIsi"></div>
+  <div id="udTotal" class="ud-total"></div>
+  <div id="udProg" hidden><div class="ud-bar"><i id="udBar"></i></div><div id="udTeks" class="hint"></div></div>
+  <div class="ud-aksi"><button class="ghost" id="udTutup">Tutup</button><button id="udMulai">Siapkan unduhan</button></div>
+</div></div>
+
+<div id="tooltip" class="tooltip" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+<script src="panduan.js"></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+WEBVTT
+
+1
+00:00:00.012 --> 00:00:02.618
+To create a new project, first enter a project name.
+
+2
+00:00:02.618 --> 00:00:05.820
+Choose Sentinel-2 from Google Earth Engine. The system fetches the imagery, so there is nothing to upload.
+
+3
+00:00:05.820 --> 00:00:10.928
+Pick the years to classify. Two or more years are needed to see change and to make a projection.
+
+4
+00:00:10.928 --> 00:00:15.517
+Set the study area. Choose Draw on the map.
+
+5
+00:00:15.517 --> 00:00:24.756
+Click the polygon icon at the top left of the map, then click the corners of the area one by one.
+
+6
+00:00:24.756 --> 00:00:30.625
+Click the first point to close the polygon. Each shape you draw becomes one area.
+
+7
+00:00:30.625 --> 00:00:34.429
+The national paddy-field baseline (LBS 2024) is used automatically for the paddy class. You can also upload another LBS or use none.
+
+8
+00:00:34.429 --> 00:00:39.407
+Digitised polygons are optional; they are covered in a separate video.
+
+9
+00:00:39.407 --> 00:00:42.411
+Review the project summary before running it.
+
+10
+00:00:42.411 --> 00:00:47.982
+Click Create project and run. Imagery is downloaded from Google Earth Engine and classified; it takes a few minutes to tens of minutes depending on the area size.
+
+11
+00:00:47.982 --> 00:00:56.008
+Progress is shown in the progress bar. When finished, each stage is marked ✓ and the results appear on the map. Example: the Karawang project.
