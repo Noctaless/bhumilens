@@ -382,7 +382,6 @@ def _tile_cache(paths, mtimes, jenis, z, x, y, rgb=(3, 2, 1), tahun=()):
         a = a[0]
         rgba = np.zeros((256, 256, 4), np.uint8)
         ok = a != 255
-        rgba[ok & ((a & 64) > 0)] = (*_hex(WARNA_HAMBAT["lbs"]), 150)
         rgba[ok & ((a & 32) > 0)] = (*_hex(WARNA_HAMBAT["kp2b"]), 170)
         rgba[ok & ((a & 31) > 0)] = (*_hex(WARNA_HAMBAT["mutlak"]), 190)
     elif jenis == "kesesuaian":
@@ -481,7 +480,7 @@ def _titik_proyeksi(p, x, y):
         f_ph = o / "penghambat.json"
         lb = (json.loads(f_ph.read_text(encoding="utf-8")).get("label_lp2b") if f_ph.exists() else None) or "KP2B"
         nama = {1: "badan air", 2: "kawasan lindung", 4: "sempadan pantai", 8: "sempadan sungai", 16: "lereng curam",
-                32: lb, 64: "LBS"}
+                32: lb}                                              # 64 = LBS: acuan rekap, bukan penghambat
         out["penghambat"] = [n for b, n in nama.items() if h & b]
     return out
 

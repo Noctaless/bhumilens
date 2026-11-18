@@ -1,49 +1,49 @@
 WEBVTT
 
 1
-00:00:00.018 --> 00:00:02.630
+00:00:00.013 --> 00:00:06.079
 Once two or more years are classified, card 6 Built-up land projection appears in the left panel.
 
 2
-00:00:02.630 --> 00:00:08.240
+00:00:06.079 --> 00:00:12.143
 The calibration period is the trend carried forward. Choose the year the projection should reach.
 
 3
-00:00:08.240 --> 00:00:11.556
+00:00:12.143 --> 00:00:17.153
 Logistic regression is always the main model; ANN can be ticked as a comparison.
 
 4
-00:00:11.556 --> 00:00:14.564
+00:00:17.153 --> 00:00:24.730
 Fill in the area correction factor if real change has been measured with labelled check points; leave it empty otherwise.
 
 5
-00:00:14.564 --> 00:00:19.806
+00:00:24.730 --> 00:00:32.610
 RBI and RTRW are optional. RBI adds distance-to-roads and facility factors; RTRW marks protected areas, KP2B, and urban areas.
 
 6
-00:00:19.806 --> 00:00:24.108
+00:00:32.610 --> 00:00:40.111
 After uploading RTRW, mark which values are protected areas, KP2B, and urban. Initial suggestions are filled in for you.
 
 7
-00:00:24.108 --> 00:00:27.836
+00:00:40.111 --> 00:00:45.123
 Click Run projection. It takes a few minutes; progress appears in the bar below.
 
 8
-00:00:27.836 --> 00:00:31.572
-Results are in the Projection tab: built-up area per year and the impact on LBS and KP2B.
+00:00:45.123 --> 00:00:50.688
+Results are in the Projection tab: built-up area per year and the impact on LBS and LP2B.
 
 9
-00:00:31.572 --> 00:00:39.012
+00:00:50.688 --> 00:00:58.230
 On the map, choose the 2031 projection layer or New built-up.
 
 10
-00:00:39.012 --> 00:00:46.470
-Switch scenarios to compare: BAU (trend continues), KP2B protected, or LBS protected.
+00:00:58.230 --> 00:01:07.057
+Switch scenarios to compare: BAU (trend continues) or LP2B protected, where LP2B cannot be built on and the same area is allocated elsewhere.
 
 11
-00:00:46.470 --> 00:00:50.863
+00:01:07.057 --> 00:01:15.005
 Model validation shows how well the model predicts change on test blocks, compared with a no-change model and random locations.
 
 12
-00:00:50.863 --> 00:00:57.818
+00:01:15.005 --> 00:01:22.545
 Factors and constraints shows the effect of each driving factor and the area that cannot be built on.

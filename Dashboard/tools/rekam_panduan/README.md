@@ -9,7 +9,7 @@ halaman Panduan memutar versi yang sesuai bahasa tampilan.
 
 | Berkas | Isi |
 |---|---|
-| `skenario.mjs` | 8 skenario video, termasuk teks keterangan `r.cap(id, en)` dan bagian video `r.bab(id, en)` |
+| `skenario.mjs` | 9 skenario video, termasuk teks keterangan `r.cap(id, en)` dan bagian video `r.bab(id, en)` |
 | `lib.mjs` | Chrome + CDP, overlay kursor/klik/sorotan, perakitan MP4 + `.vtt` |
 | `daftar.mjs` | menyalin hasil ke `web/panduan/` dan menyusun `daftar.json` (judul & ringkasan video) |
 | `siapkan_data.py` | data contoh: potongan citra Denpasar 2016/2021, batas Sarbagita & Kota Denpasar, poligon berkolom teks (ID: kolom `Lahan`; EN: kolom `LandCover`) |
@@ -41,3 +41,11 @@ Satu video ±30–90 detik perekaman. Video berukuran 1920×1200 (viewport 1440�
 Bila tampilan berubah (id elemen), sesuaikan selector di `skenario.mjs`. Selector sengaja tidak memakai
 teks tombol (kunci `data-l`, kunci kelompok unduhan, status `S.cakup`) agar sama untuk kedua bahasa;
 nama tombol di keterangan EN harus sama dengan kamus `web/i18n.js`.
+
+## Catatan 2026-11-18
+- Keterangan ditahan minimal sesuai kecepatan baca (`CPS` = 16 huruf/detik, 2,5–10 dtk) di `lib.mjs` (`tahanCap`).
+- Galat JavaScript halaman selama rekaman dicatat ke `rekam/galat_js.log` dan konsol (sekaligus uji UI).
+- Video 03 memuat bagian batas administrasi BIG. Bila layanan BIG tidak terjangkau saat merekam, jalankan server
+  rekam dengan tiruan layanan (batas_big._minta diganti pembaca batas desa BIG lokal); video 2026-11-18 direkam
+  dengan tiruan berisi data desa BIG Bali (Sarbagita) dan daftar 38 provinsi.
+- Video 09 (uji akurasi) memakai proyek demo; tidak menekan tombol yang menimpa hasil demo.

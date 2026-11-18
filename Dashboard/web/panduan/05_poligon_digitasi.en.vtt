@@ -1,37 +1,41 @@
 WEBVTT
 
 1
-00:00:00.018 --> 00:00:03.938
+00:00:00.019 --> 00:00:08.781
 Manually digitised polygons make the map more accurate and allow accuracy to be measured. They are added in step 3, one slot per image year.
 
 2
-00:00:03.938 --> 00:00:11.017
-No polygons yet? Open this section to download a QGIS template and read how to prepare them.
+00:00:08.781 --> 00:00:18.789
+No polygons yet? Download the training and test polygon template as a Shapefile (.zip) or GeoPackage. The class and role columns are ready-made choices, and class colours show up in QGIS.
 
 3
-00:00:11.017 --> 00:00:14.134
-Upload the 2021 polygon file in its slot. Any format works: GeoPackage, GeoJSON, or a zipped shapefile.
+00:00:18.789 --> 00:00:25.891
+This section explains how to prepare the polygons.
 
 4
-00:00:14.134 --> 00:00:16.738
-The polygons appear on the map in their class colours. Choose the column that holds the class; here it is LandCover.
+00:00:25.891 --> 00:00:32.340
+Upload the 2021 polygon file in its slot. Any format works: GeoPackage, GeoJSON, or a zipped shapefile.
 
 5
-00:00:16.738 --> 00:00:21.964
-Recognised values such as Water, Settlement, Forest, and Paddy are matched to classes 1–4 automatically. Other values, such as Cloud, are left out.
+00:00:32.340 --> 00:00:39.595
+The polygons appear on the map in their class colours. Choose the column that holds the class; here it is LandCover.
 
 6
-00:00:21.964 --> 00:00:26.876
-You can change the match for any value if needed; the polygon colours on the map update too.
+00:00:39.595 --> 00:00:48.795
+Recognised values such as Water, Settlement, Forest, and Paddy are matched to classes 1–4 automatically. Other values, such as Cloud, are left out.
 
 7
-00:00:26.876 --> 00:00:30.083
-Automatic checks warn you, for example when a class has fewer than 30 polygons.
+00:00:48.795 --> 00:00:54.558
+You can change the match for any value if needed; the polygon colours on the map update too.
 
 8
-00:00:30.083 --> 00:00:38.419
-Repeat for 2016. Polygons are split automatically: about 70% train the model and about 30% are used only to measure accuracy.
+00:00:54.558 --> 00:00:59.509
+Automatic checks warn you, for example when a class has fewer than 30 polygons.
 
 9
-00:00:38.419 --> 00:00:43.443
+00:00:59.509 --> 00:01:09.140
+Repeat for 2016. If the role column is empty, polygons are split automatically: about 70% train the model and about 30% are used only to measure accuracy.
+
+10
+00:01:09.140 --> 00:01:16.047
 In the summary, the method becomes Combined: automatic samples plus your training polygons.

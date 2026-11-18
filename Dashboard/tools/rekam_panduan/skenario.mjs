@@ -15,8 +15,8 @@ const SKENARIO = {
     await r.cap("BhumiLens terdiri atas panel langkah kerja di sebelah kiri dan peta di sebelah kanan.",
       "BhumiLens has a step-by-step panel on the left and a map on the right.");
     await r.sorot("aside", 2200, -2);
-    await r.cap("Urutan langkah kerja ditampilkan di bawah judul: sumber citra, wilayah, data pendukung, jalankan, hasil, dan proyeksi.",
-      "The workflow steps appear under the title: imagery source, area, supporting data, run, results, and projection.");
+    await r.cap("Urutan langkah kerja ditampilkan di bawah judul: sumber citra, wilayah, data pendukung, jalankan, hasil, proyeksi, dan uji akurasi.",
+      "The workflow steps appear under the title: imagery source, area, supporting data, run, results, projection, and accuracy.");
     await r.sorot("#steps", 3000, -2);
     await r.bab("Membuka contoh", "Opening the example");
     await r.cap("Untuk melihat contoh hasil yang sudah selesai, klik Lihat contoh: Sarbagita.",
@@ -77,9 +77,13 @@ const SKENARIO = {
     await r.klik(await r.teks("#chTahun", "2019", "label"), {jeda: 700});
     await r.klik(await r.teks("#chTahun", "2019", "label"), {jeda: 700});
     await r.sorotMati();
+    await r.cap("Sumber data otomatis: Google Earth Engine (direkomendasikan, perlu ID project) atau sumber terbuka tanpa akun dari Microsoft Planetary Computer.",
+      "Automatic data source: Google Earth Engine (recommended, needs a project ID) or an open source with no account from Microsoft Planetary Computer.");
+    await r.sorot("#sumberData", 3600);
     await r.klik(lanjut("c1"), {jeda: 900});
     await r.bab("Langkah 2: Menggambar wilayah", "Step 2: Drawing the area");
-    await r.cap("Tentukan wilayah kajian. Pilih Gambar di peta.", "Set the study area. Choose Draw on the map.");
+    await r.cap("Wilayah kajian dapat diunggah, dipilih dari batas administrasi BIG, atau digambar. Di sini pilih Gambar di peta.",
+      "The study area can be uploaded, chosen from BIG administrative boundaries, or drawn. Here, choose Draw on the map.");
     await r.klik("#tA2", {jeda: 600});
     await r.terbang(-8.625, 115.205, 13, 2000);
     await r.cap("Klik ikon poligon di kiri atas peta, lalu klik sudut-sudut wilayah satu per satu.",
@@ -136,8 +140,31 @@ const SKENARIO = {
     for (const [la, lo] of [[-8.45, 115.08], [-8.62, 115.21], [-8.47, 115.30]]) {
       const [x, y] = await r.petaXY(la, lo); await r.keXY(x, y, 800); await sleep(1500);
     }
-    await r.cap("Sistem koordinat apa pun dapat dipakai; pemrosesan dilakukan dalam UTM. Klik Lanjut untuk ke langkah berikutnya.",
-      "Any coordinate system works; processing is done in UTM. Click Next to continue.");
+    await r.cap("Sistem koordinat apa pun dapat dipakai; pemrosesan dilakukan dalam UTM.",
+      "Any coordinate system works; processing is done in UTM.");
+    await sleep(1500);
+    await r.bab("Batas administrasi BIG", "BIG administrative boundaries");
+    await r.cap("Tanpa berkas pun bisa: pilih Pilih batas administrasi (BIG). Batas resmi Badan Informasi Geospasial diambil langsung dari internet, khusus wilayah Indonesia.",
+      "No file needed: choose Choose an administrative boundary (BIG). Official boundaries from the Indonesian Geospatial Information Agency are fetched from the internet, for Indonesia only.");
+    await r.klik("#tA4", {jeda: 600});
+    await r.tunggu("document.querySelectorAll('#bigProv option').length > 2", 60000); await sleep(500);
+    await r.cap("Pilih provinsi, lalu centang satu atau beberapa kabupaten/kota.", "Choose a province, then tick one or more regencies/cities.");
+    await r.pilih("#bigProv", "Bali", 300);
+    await r.tunggu("document.querySelector('#bigKab input[type=checkbox]')", 60000); await sleep(400);
+    for (const k of ["Badung", "Kota Denpasar"]) await r.klik(`#bigKab input[value="${k}"]`, {jeda: 500});
+    await r.tunggu("document.querySelector('#bigKec input[type=checkbox]')", 60000); await sleep(400);
+    await r.cap("Kecamatan dan desa bersifat opsional. Kosongkan untuk mengambil seluruh kabupaten/kota; kotak Cari membantu bila daftarnya panjang.",
+      "Districts and villages are optional. Leave them empty to take the whole regency/city; the Search box helps with long lists.");
+    await r.sorot("#bigKecW", 3000);
+    await r.cap("Satuan rekapitulasi menentukan pembagian wilayah untuk rekap luas dan laju proyeksi. Per kabupaten/kota disarankan.",
+      "The summary unit sets how areas are split for area summaries and projection rates. Per regency/city is recommended.");
+    await r.sorot("#bigSatuan", 2800);
+    await r.cap("Klik Ambil batas. Batas tampil di peta bersama jumlah desa dan status batasnya; batas yang pernah diambil disimpan agar berikutnya lebih cepat.",
+      "Click Get boundary. The boundary appears on the map with the number of villages and their boundary status; fetched boundaries are cached for next time.");
+    await r.klik("#bBig", {jeda: 300});
+    await r.tunggu("S.big && document.querySelector('#iAoi').textContent.startsWith('✓')", 120000); await r.tiles(); await sleep(800);
+    await r.sorot("#iAoi", 3600);
+    await r.cap("Klik Lanjut untuk ke langkah berikutnya.", "Click Next to continue.");
     await r.klik(lanjut("c2"), {jeda: 1500});
     return r.selesai();
   },
@@ -213,8 +240,10 @@ const SKENARIO = {
     await r.cap("Poligon digitasi manual membuat peta lebih tepat dan memungkinkan akurasi diukur. Isiannya ada di langkah 3, satu isian untuk setiap tahun citra.",
       "Manually digitised polygons make the map more accurate and allow accuracy to be measured. They are added in step 3, one slot per image year.");
     await r.sorot("#polTahun", 3200);
-    await r.cap("Belum punya poligon? Buka bagian ini untuk mengunduh templat QGIS dan membaca cara menyiapkannya.",
-      "No polygons yet? Open this section to download a QGIS template and read how to prepare them.");
+    await r.cap("Belum punya poligon? Unduh templat poligon latih dan uji dalam format Shapefile (.zip) atau GeoPackage. Kolom kelas dan peran sudah berupa pilihan, dan warna kelas langsung tampil di QGIS.",
+      "No polygons yet? Download the training and test polygon template as a Shapefile (.zip) or GeoPackage. The class and role columns are ready-made choices, and class colours show up in QGIS.");
+    await r.sorot("#c3 .unduh-templat", 5200);
+    await r.cap("Cara menyiapkan poligon dijelaskan di bagian ini.", "This section explains how to prepare the polygons.");
     await r.klik("#c3 details.defkelas summary", {jeda: 600});
     await r.sorot("ol.langkah-pol", 4200);
     await r.klik("#c3 details.defkelas summary", {jeda: 400});
@@ -237,8 +266,8 @@ const SKENARIO = {
       "Automatic checks warn you, for example when a class has fewer than 30 polygons.");
     await r.sorot('[data-ip="2021"] .polmap', 3200);
     await r.bab("Tahun lain dan pembagian latih/uji", "Other years and the train/test split");
-    await r.cap("Ulangi untuk tahun 2016. Poligon dibagi otomatis: sekitar 70% melatih model, sekitar 30% hanya dipakai untuk mengukur akurasi.",
-      "Repeat for 2016. Polygons are split automatically: about 70% train the model and about 30% are used only to measure accuracy.");
+    await r.cap("Ulangi untuk tahun 2016. Bila kolom peran kosong, poligon dibagi otomatis: sekitar 70% melatih model, sekitar 30% hanya dipakai untuk mengukur akurasi.",
+      "Repeat for 2016. If the role column is empty, polygons are split automatically: about 70% train the model and about 30% are used only to measure accuracy.");
     await r.unggah('#polTahun input[data-th="2016"]', D(`poligon_digitasi_2016_${r.lang}.gpkg`), 300);
     await r.tunggu(`document.querySelector('[data-ip="2016"] .polmap')`, 60000); await r.tiles(); await sleep(600);
     await r.sorot('[data-ip="2016"] > div:first-child', 3000);
@@ -279,15 +308,15 @@ const SKENARIO = {
       "Click Run projection. It takes a few minutes; progress appears in the bar below.");
     await r.sorot("#bProy", 3000);
     await r.bab("Hasil proyeksi", "Projection results");
-    await r.cap("Hasilnya ada di tab Proyeksi: luas lahan terbangun per tahun dan dampaknya terhadap LBS serta KP2B.",
-      "Results are in the Projection tab: built-up area per year and the impact on LBS and KP2B.");
+    await r.cap("Hasilnya ada di tab Proyeksi: luas lahan terbangun per tahun dan dampaknya terhadap LBS serta LP2B.",
+      "Results are in the Projection tab: built-up area per year and the impact on LBS and LP2B.");
     await r.klik("#tabProy", {jeda: 2800});
     await r.cap("Di peta, pilih lapisan proyeksi 2031 atau Terbangun baru.", "On the map, choose the 2031 projection layer or New built-up.");
     await r.klik("#lyBtns button[data-l=\"pr:2031\"]", {jeda: 300}); await r.tiles(90000); await sleep(1500);
     await r.klik("#lyBtns button[data-l=\"pr:baru\"]", {jeda: 300}); await r.tiles(90000); await sleep(1800);
-    await r.cap("Ganti skenario untuk membandingkan: BAU (tren berlanjut), KP2B dilindungi, atau LBS dilindungi.",
-      "Switch scenarios to compare: BAU (trend continues), KP2B protected, or LBS protected.");
-    await r.pilih("#selSk", "LBS_dilindungi", 300); await r.tiles(90000); await sleep(2000);
+    await r.cap("Ganti skenario untuk membandingkan: BAU (tren berlanjut) atau LP2B dilindungi, yaitu LP2B tidak boleh terbangun dengan jatah luas yang sama.",
+      "Switch scenarios to compare: BAU (trend continues) or LP2B protected, where LP2B cannot be built on and the same area is allocated elsewhere.");
+    await r.pilih("#selSk", "LP2B_dilindungi", 300); await r.tiles(90000); await sleep(2000);
     await r.pilih("#selSk", "BAU", 300); await r.tiles(90000); await sleep(800);
     await r.cap("Validasi model menunjukkan seberapa baik model menebak perubahan pada blok uji, dibandingkan dengan model tanpa perubahan dan lokasi acak.",
       "Model validation shows how well the model predicts change on test blocks, compared with a no-change model and random locations.");
@@ -363,6 +392,54 @@ const SKENARIO = {
       "Click the EN flag to switch back. The browser remembers your choice.");
     await r.klik(`#bBahasa button[data-lang="${r.lang}"]`, {jeda: 300});
     await r.tunggu(`document.readyState === "complete" && window.BAHASA === "${r.lang}" && window.__tut`, 30000); await r.tiles(); await sleep(1500);
+    return r.selesai();
+  },
+
+  async "09_uji_akurasi"(r) {
+    await r.buka(DEMO, siapDemo); await r.tiles(90000);
+    await r.js("document.querySelector('aside').scrollTop = 0"); await sleep(300);
+    await r.mulai();
+    await r.bab("Akurasi indikatif dan akurasi resmi", "Indicative and official accuracy");
+    await r.cap("Tab Akurasi menampilkan akurasi dari poligon uji. Karena poligon cenderung digambar di lokasi yang mudah, angkanya bersifat indikatif.",
+      "The Accuracy tab shows accuracy from test polygons. Because polygons tend to be drawn in easy places, the figures are indicative.");
+    await r.klik('#dock nav [data-p="pA"]', {jeda: 2600});
+    await r.cap("Untuk akurasi resmi berbobot luas, klik tautan Buat titik uji acak di langkah 7.",
+      "For an official area-weighted accuracy, click the Create random test points in step 7 link.");
+    await r.klik('#pA a[onclick^="keTitikUji"]', {jeda: 1500});
+    await r.bab("A. Titik uji acak dari citra", "A. Random test points from imagery");
+    await r.cap("Bagian A mengundi titik acak per kelas peta. Pilih peta, jumlah titik per kelas, dan jarak minimum, lalu klik Buat titik uji.",
+      "Part A draws random points per map class. Choose the map, points per class, and minimum distance, then click Create test points.");
+    await r.sorot("#tuDet div:has(> #bTU)", 3800);
+    if (await r.js("!!document.querySelector('#tuDet table')")) {
+      await r.cap("Tabel menunjukkan luas setiap kelas dan berapa hektare yang diwakili satu titik; inilah dasar bobot luas.",
+        "The table shows each class's area and how many hectares one point represents; this is the basis of the area weights.");
+      await r.sorot("#tuDet table", 3400);
+      await r.cap("Bagikan KML dan isian kepada pelabel tanpa kelas peta. Pelabel menentukan kelas setiap titik dari citra resolusi tinggi.",
+        "Give the KML and sheet to the labeller without the map classes. The labeller sets each point's class from high-resolution imagery.");
+      await r.sorot("#tuDet ol", 4200);
+      await r.cap("Setelah dilabeli, unggah isian yang sudah diisi lalu klik Hitung akurasi. Kunci titik uji dipakai otomatis untuk bobot luas.",
+        "Once labelled, upload the filled-in sheet and click Compute accuracy. The test-point key is used automatically for the area weights.");
+      await r.sorot("#fTU", 1800); await r.sorot("#bTUHitung", 2400);
+    }
+    await r.klik("#tuDet > summary", {jeda: 500});
+    await r.bab("B. Titik verifikasi lapangan", "B. Field validation points");
+    await r.cap("Bagian B membuat titik untuk tim lapangan, diundi per strata: terbangun tetap, diprediksi jadi terbangun, sawah LBS, Kelas 4 bukan LBS, dan vegetasi tertutup.",
+      "Part B creates points for field teams, drawn per stratum: stable built-up, predicted to become built-up, LBS paddy, non-LBS Class 4, and closed vegetation.");
+    await r.js("document.querySelector('#vdBox').open = true, 0"); await sleep(400);
+    await r.sorot("#vdBox", 4200);
+    if (await r.js("!!document.querySelector('#vdBox .info')")) {
+      await r.cap("Hasilnya berupa KML, Shapefile, dan isian untuk tim, serta kunci desain berisi strata dan bobot untuk analis saja. Titik ini otomatis menjadi titik desain proyek.",
+        "The output is a KML, Shapefile, and sheet for the team, plus a design key with strata and weights for the analyst only. These points automatically become the project's design points.");
+      await r.sorot("#vdBox .info + .hint", 4200);
+    }
+    await r.js("document.querySelector('#vdBox').open = false, 0"); await sleep(300);
+    await r.bab("C. Hitung hasil lapangan", "C. Compute field results");
+    await r.cap("Di bagian C, unggah ekspor aplikasi lapangan (GeoJSON SIPETIK, Excel, atau CSV), periksa kolomnya, pilih peta dan proyeksi yang diuji, lalu klik Hitung verifikasi.",
+      "In part C, upload the field app export (SIPETIK GeoJSON, Excel, or CSV), check the columns, choose the map and projection to test, then click Compute validation.");
+    await r.sorot("#vaForm h4", 1600); await r.sorot("#bVal", 2600);
+    await r.cap("Hasilnya tampil di tab Verifikasi lapangan: akurasi peta berbobot luas serta ketepatan proyeksi (Figure of Merit). Klik titik di peta untuk melihat foto lapangannya.",
+      "Results appear in the Field validation tab: area-weighted map accuracy and projection performance (Figure of Merit). Click a point on the map to see its field photo.");
+    await r.klik("#tabVal", {jeda: 300}); await r.tiles(90000); await sleep(3800);
     return r.selesai();
   },
 };

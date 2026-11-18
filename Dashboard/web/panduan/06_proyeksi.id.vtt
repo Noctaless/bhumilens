@@ -1,49 +1,49 @@
 WEBVTT
 
 1
-00:00:00.014 --> 00:00:02.617
+00:00:00.023 --> 00:00:06.525
 Setelah klasifikasi dua tahun atau lebih selesai, kartu 6 Proyeksi lahan terbangun muncul di panel kiri.
 
 2
-00:00:02.617 --> 00:00:08.190
+00:00:06.525 --> 00:00:13.034
 Periode kalibrasi adalah tren yang dilanjutkan ke masa depan. Pilih sampai tahun berapa proyeksi dibuat.
 
 3
-00:00:08.190 --> 00:00:11.513
+00:00:13.034 --> 00:00:18.794
 Regresi logistik selalu dipakai sebagai model utama; ANN dapat dicentang sebagai pembanding.
 
 4
-00:00:11.513 --> 00:00:14.523
+00:00:18.794 --> 00:00:25.869
 Faktor koreksi luas diisi bila luas perubahan nyata sudah diukur dengan titik cek berlabel; kosongkan bila belum.
 
 5
-00:00:14.523 --> 00:00:19.780
+00:00:25.869 --> 00:00:34.693
 RBI dan RTRW bersifat opsional. RBI menambah faktor jarak ke jalan dan fasilitas; RTRW menandai kawasan lindung, KP2B, dan kawasan perkotaan.
 
 6
-00:00:19.780 --> 00:00:24.093
+00:00:34.693 --> 00:00:42.196
 Setelah RTRW diunggah, tandai nilai kolom yang termasuk kawasan lindung, KP2B, dan perkotaan. Saran awal diisi otomatis.
 
 7
-00:00:24.093 --> 00:00:27.814
+00:00:42.196 --> 00:00:47.768
 Klik Jalankan proyeksi. Prosesnya beberapa menit; kemajuan tampil pada bilah di bawahnya.
 
 8
-00:00:27.814 --> 00:00:31.551
-Hasilnya ada di tab Proyeksi: luas lahan terbangun per tahun dan dampaknya terhadap LBS serta KP2B.
+00:00:47.768 --> 00:00:53.970
+Hasilnya ada di tab Proyeksi: luas lahan terbangun per tahun dan dampaknya terhadap LBS serta LP2B.
 
 9
-00:00:31.551 --> 00:00:39.135
+00:00:53.970 --> 00:01:01.839
 Di peta, pilih lapisan proyeksi 2031 atau Terbangun baru.
 
 10
-00:00:39.135 --> 00:00:46.791
-Ganti skenario untuk membandingkan: BAU (tren berlanjut), KP2B dilindungi, atau LBS dilindungi.
+00:01:01.839 --> 00:01:10.601
+Ganti skenario untuk membandingkan: BAU (tren berlanjut) atau LP2B dilindungi, yaitu LP2B tidak boleh terbangun dengan jatah luas yang sama.
 
 11
-00:00:46.791 --> 00:00:51.118
+00:01:10.601 --> 00:01:19.228
 Validasi model menunjukkan seberapa baik model menebak perubahan pada blok uji, dibandingkan dengan model tanpa perubahan dan lokasi acak.
 
 12
-00:00:51.118 --> 00:00:58.093
+00:01:19.228 --> 00:01:27.200
 Faktor dan penghambat berisi pengaruh setiap faktor pendorong serta luas wilayah yang tidak boleh terbangun.

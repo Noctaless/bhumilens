@@ -1,21 +1,45 @@
 WEBVTT
 
 1
-00:00:00.058 --> 00:00:04.023
+00:00:00.023 --> 00:00:05.659
 Selain digambar, wilayah kajian dapat berasal dari berkas batas, misalnya batas kabupaten.
 
 2
-00:00:04.023 --> 00:00:09.289
+00:00:05.659 --> 00:00:14.346
 Pada langkah 2, pilih Unggah batas wilayah lalu pilih berkasnya. Format yang diterima: GeoPackage, GeoJSON, KML, atau shapefile dalam .zip.
 
 3
-00:00:09.289 --> 00:00:11.898
+00:00:14.346 --> 00:00:21.798
 Batas tampil di peta. Setiap fitur menjadi satu wilayah; jumlah wilayah, luas, dan zona UTM ditampilkan di bawah isian.
 
 4
-00:00:11.898 --> 00:00:18.870
+00:00:21.798 --> 00:00:28.774
 Arahkan kursor ke wilayah untuk melihat namanya. Luas hasil klasifikasi nanti direkap per wilayah ini.
 
 5
-00:00:18.870 --> 00:00:22.521
-Sistem koordinat apa pun dapat dipakai; pemrosesan dilakukan dalam UTM. Klik Lanjut untuk ke langkah berikutnya.
+00:00:28.774 --> 00:00:33.221
+Sistem koordinat apa pun dapat dipakai; pemrosesan dilakukan dalam UTM.
+
+6
+00:00:33.221 --> 00:00:43.047
+Tanpa berkas pun bisa: pilih Pilih batas administrasi (BIG). Batas resmi Badan Informasi Geospasial diambil langsung dari internet, khusus wilayah Indonesia.
+
+7
+00:00:43.047 --> 00:00:48.179
+Pilih provinsi, lalu centang satu atau beberapa kabupaten/kota.
+
+8
+00:00:48.179 --> 00:00:56.378
+Kecamatan dan desa bersifat opsional. Kosongkan untuk mengambil seluruh kabupaten/kota; kotak Cari membantu bila daftarnya panjang.
+
+9
+00:00:56.378 --> 00:01:03.572
+Satuan rekapitulasi menentukan pembagian wilayah untuk rekap luas dan laju proyeksi. Per kabupaten/kota disarankan.
+
+10
+00:01:03.572 --> 00:01:12.516
+Klik Ambil batas. Batas tampil di peta bersama jumlah desa dan status batasnya; batas yang pernah diambil disimpan agar berikutnya lebih cepat.
+
+11
+00:01:12.516 --> 00:01:16.223
+Klik Lanjut untuk ke langkah berikutnya.

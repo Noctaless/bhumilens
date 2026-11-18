@@ -26,7 +26,7 @@
   <span data-s="4"><b>4</b>Jalankan</span><span class="sep">&rarr;</span>
   <span data-s="5"><b>5</b>Hasil</span><span class="sep">&rarr;</span>
   <span data-s="6"><b>6</b>Proyeksi</span><span class="sep">&rarr;</span>
-  <span data-s="7"><b>7</b>Verifikasi lapangan</span>
+  <span data-s="7"><b>7</b>Uji akurasi</span>
 </div>
 
 <aside id="aside">
@@ -43,12 +43,6 @@
       <span><b>Sentinel-2 otomatis</b><br><small>Direkomendasikan. Citra diambil sesuai wilayah yang ditentukan pada langkah 2, berupa komposit musim kemarau dan musim hujan dengan resolusi 10 m serta penyaringan awan.</small></span></label>
     <label class="radio"><input type="radio" name="sumber" value="unggah">
       <span><b>Citra milik pengguna</b><br><small>Berkas GeoTIFF dari berbagai sensor, antara lain Sentinel, Landsat, PlanetScope, SPOT, foto udara, dan drone RGB. Wilayah analisis mengikuti cakupan citra.</small></span></label>
-    <label>Sumber data otomatis</label>
-    <select id="sumberData">
-      <option value="gee">Google Earth Engine (direkomendasikan)</option>
-      <option value="terbuka">Sumber terbuka tanpa akun (Microsoft Planetary Computer)</option>
-    </select>
-    <div id="iSumberData" class="hint"></div>
     <div id="sGee">
       <label>Tahun</label><div class="chips" id="chTahun"></div>
       <div class="hint">Pilih dua tahun atau lebih untuk analisis perubahan. Data tersedia mulai tahun 2016.</div>
@@ -75,8 +69,13 @@
         <option value="10">10 m</option><option value="30">30 m</option></select>
       <div class="hint">Resolusi yang lebih kasar mempercepat proses dan memperkecil ukuran data. Pilihan akan disesuaikan setelah citra diunggah.</div>
       <div id="iCitra" class="info"></div>
-      <div class="hint">Data elevasi (DEM) dan acuan pemilihan sampel latih tetap diambil otomatis dari sumber data yang dipilih di atas dan diselaraskan dengan grid citra ini.</div>
     </div>
+    <label id="lblSumberData">Sumber citra Sentinel-2 dan data pendukung</label>
+    <select id="sumberData">
+      <option value="gee">Google Earth Engine (direkomendasikan)</option>
+      <option value="terbuka">Sumber terbuka tanpa akun (Microsoft Planetary Computer)</option>
+    </select>
+    <div id="iSumberData" class="hint"></div>
     <div id="e2" class="err"></div>
     <div style="margin-top:12px"><button data-buka="c2">Lanjut</button></div>
   </div></div>
@@ -92,6 +91,21 @@
     <label class="radio" id="tA2"><input type="radio" name="aoi" data-aoi="2">
       <span><b id="tA2b">Gambar di peta</b><br><small id="tA2s"></small></span></label>
     <div id="aoi2" class="sub" hidden><div class="hint">Gunakan ikon poligon atau persegi di kiri atas peta. Setiap bentuk yang digambar mewakili satu wilayah.</div></div>
+    <label class="radio" id="tA4"><input type="radio" name="aoi" data-aoi="4">
+      <span><b>Pilih batas administrasi (BIG)</b><br><small>Batas resmi Badan Informasi Geospasial, khusus wilayah Indonesia. Tidak perlu menyiapkan berkas; memerlukan koneksi internet.</small></span></label>
+    <div id="aoi4" class="sub" hidden>
+      <label>Provinsi</label><select id="bigProv"><option value="">Memuat daftar provinsi…</option></select>
+      <button class="ghost kecil" id="bigUlang" hidden style="margin-top:6px">Coba lagi</button>
+      <div id="bigKabW" hidden><label>Kabupaten/kota</label><div id="bigKab" class="bigDaftar"></div></div>
+      <div id="bigKecW" hidden><label>Kecamatan (opsional; kosongkan untuk seluruh kabupaten/kota)</label><div id="bigKec" class="bigDaftar"></div></div>
+      <div id="bigDesaW" hidden><label>Desa/kelurahan (opsional; kosongkan untuk seluruh kecamatan)</label><div id="bigDesa" class="bigDaftar"></div></div>
+      <div id="bigSatW" hidden><label>Satuan rekapitulasi</label><select id="bigSatuan">
+        <option value="kabkota">Per kabupaten/kota (disarankan)</option><option value="kecamatan">Per kecamatan</option>
+        <option value="desa">Per desa/kelurahan</option><option value="provinsi">Satu wilayah (seluruh pilihan digabung)</option></select>
+        <div class="hint">Luas direkapitulasi dan laju pertumbuhan proyeksi dihitung per satuan ini. Satuan yang terlalu kecil (desa) membuat laju kurang stabil. Rekap per desa dan kecamatan tetap tersedia pada hasil proyeksi.</div>
+        <button id="bBig" style="margin-top:10px">Ambil batas</button></div>
+      <div class="hint">Sumber: layanan batas wilayah BIG (geoservices.big.go.id). Batas yang pernah diambil disimpan di komputer ini sehingga pemakaian berikutnya lebih cepat.</div>
+    </div>
     <div id="aoi3" hidden></div>
     <div id="iAoi" class="info"></div><div id="iCakup" class="info"></div><div id="e1" class="err"></div>
     <div style="margin-top:12px"><button data-buka="c3">Lanjut</button></div>
@@ -110,13 +124,18 @@
     <div id="iLbs" class="info"></div>
     <label>Poligon digitasi manual (opsional, satu berkas per tahun)</label>
     <div class="hint">Setiap tahun memiliki poligon digitasinya sendiri, sehingga tersedia satu isian untuk setiap tahun citra. Format berkas bebas: setelah diunggah, Anda cukup memilih kolom yang berisi kelas dan memeriksa padanan setiap nilainya (misalnya "Sawah" → kelas 4). Sebagian poligon (±70%) digunakan untuk melatih model sehingga peta menjadi lebih tepat; sisanya (±30%) <b>hanya</b> digunakan untuk mengukur akurasi.</div>
+    <div class="unduh-templat"><b>Unduh templat poligon latih dan uji:</b>
+      <a class="btn ghost kecil" href="templat_poligon_digitasi_shp.zip" download>Shapefile (.zip)</a>
+      <a class="btn ghost kecil" href="templat_poligon_digitasi.gpkg" download>GeoPackage (.gpkg)</a>
+      <div class="hint" style="margin-top:4px">Kolom kelas (1–4) dan peran (latih = melatih model, uji = hanya mengukur akurasi, kosong = dibagi otomatis 70:30) sudah berupa pilihan, dan warna kelas sudah diatur saat dibuka di QGIS.</div></div>
     <details class="defkelas"><summary class="hint">Belum punya poligon? Cara menyiapkannya</summary>
       <ol class="hint langkah-pol">
-        <li><a href="templat_poligon_digitasi.gpkg" download>Unduh templat poligon (.gpkg)</a> lalu buka di QGIS. Kolom <code>kelas</code> sudah berupa pilihan 1–4 dan warnanya sudah diatur.</li>
+        <li>Unduh templat di atas lalu buka di QGIS (untuk Shapefile, ekstrak dulu zip-nya lalu buka berkas .shp).</li>
         <li>Tampilkan citra resolusi tinggi sebagai acuan (Google Satellite atau Esri World Imagery) pada tahun yang sama dengan citra.</li>
         <li>Aktifkan mode edit, lalu gambar poligon kecil (±20 × 20 m sampai 1 ha) di area yang <b>seragam</b>: satu poligon hanya berisi satu kelas.</li>
         <li>Sebar poligon ke seluruh wilayah kajian, minimal 30 poligon per kelas. Jangan menumpuk di satu lokasi yang mudah.</li>
-        <li>Simpan, lalu unggah berkas .gpkg tersebut pada isian tahun yang sesuai. Untuk tahun lain, salin templat dan ulangi.</li>
+        <li>Isi kolom <code>peran</code> bila Anda ingin menentukan sendiri poligon uji (sebaiknya di lokasi berbeda dari poligon latih); biarkan kosong agar dibagi otomatis.</li>
+        <li>Simpan, lalu unggah pada isian tahun yang sesuai: .gpkg langsung, atau Shapefile yang di-zip kembali (semua berkas .shp, .shx, .dbf, .prj). Untuk tahun lain, salin templat dan ulangi.</li>
       </ol>
     </details>
     <div id="polTahun"></div>
@@ -183,8 +202,9 @@
     <details><summary class="hint">Catatan proses proyeksi (log)</summary><pre id="lg2"></pre></details>
     <div id="e6" class="err"></div>
   </div></div>
-  <div class="card closed" id="c7" hidden><h3 data-tg="c7"><em>7</em><span>Verifikasi lapangan</span></h3><div class="bd">
-    <div class="hint" style="margin-top:0">Membandingkan kelas tutupan lahan hasil kegiatan lapangan dengan peta klasifikasi dan peta proyeksi. Hasilnya berupa akurasi peta (Overall Accuracy, Kappa, Producer's dan User's Accuracy) serta ketepatan proyeksi (Figure of Merit, presisi, kelengkapan).</div>
+  <div class="card closed" id="c7" hidden><h3 data-tg="c7"><em>7</em><span>Uji akurasi dan verifikasi lapangan</span></h3><div class="bd">
+    <div class="hint" style="margin-top:0">Mengukur akurasi peta secara resmi (berbobot luas) dengan dua cara: <b>A</b>, titik uji acak yang dilabeli dari citra resolusi tinggi tanpa ke lapangan; atau <b>B</b>, titik verifikasi lapangan yang dikunjungi tim, lalu hasilnya dihitung di <b>C</b>. Hasilnya berupa akurasi peta (Overall Accuracy, Kappa, Producer's dan User's Accuracy) serta, untuk data lapangan, ketepatan proyeksi (Figure of Merit, presisi, kelengkapan).</div>
+    <div id="tuBox"></div>
     <div id="vaForm"></div>
     <button id="bVal" style="margin-top:12px">Hitung verifikasi</button>
     <div id="vaMsg" class="hint"></div><div id="e7" class="err"></div>
@@ -241,7 +261,7 @@
     <li><b>Peta kalibrasi</b>: dua peta klasifikasi. Lahan terbangun dianggap permanen; piksel terbangun pada peta awal yang berubah menjadi kelas lain dianggap salah klasifikasi peta awal. Hanya perubahan Vegetasi Tertutup dan Kelas 4 menjadi lahan terbangun yang dimodelkan.</li>
     <li><b>Berapa luas</b>: laju rantai Markov per wilayah (porsi setiap kelas asal yang menjadi lahan terbangun dalam satu periode kalibrasi) dikalikan luas kelas asal pada awal setiap langkah.</li>
     <li><b>Di mana</b>: regresi logistik biner (model utama) atau ANN (pembanding) dari faktor pendorong: jarak ke lahan terbangun, proporsi lahan terbangun di sekitar, kelas asal, lereng, elevasi, serta jarak ke jalan, pusat kabupaten/kota, dan fasilitas umum apabila RBI tersedia. Jatah luas diberikan kepada piksel berpeluang tertinggi yang tidak terkena penghambat.</li>
-    <li><b>Penghambat dan skenario</b>: penghambat mutlak berupa badan air, lereng ≥ 40%, serta sempadan pantai, sempadan sungai, dan kawasan lindung RTRW apabila datanya tersedia. Skenario BAU hanya memakai penghambat mutlak; skenario LP2B dilindungi dan LBS dilindungi menambahkan LP2B (atau KP2B RTRW bila LP2B tidak diunggah) atau LBS sebagai penghambat dengan jatah luas yang sama.</li>
+    <li><b>Penghambat dan skenario</b>: penghambat mutlak berupa badan air, lereng ≥ 40%, serta sempadan pantai, sempadan sungai, dan kawasan lindung RTRW apabila datanya tersedia. Skenario BAU hanya memakai penghambat mutlak; skenario LP2B dilindungi menambahkan LP2B (atau KP2B RTRW bila LP2B tidak diunggah) sebagai penghambat dengan jatah luas yang sama. LBS tidak menghambat; LBS dipakai untuk merekap luas sawah yang diproyeksikan menjadi lahan terbangun.</li>
     <li><b>Validasi</b>: simulasi periode kalibrasi pada blok spasial 2 km yang tidak dipakai untuk belajar, dengan ukuran Figure of Merit, Kappa simulasi, AUC, Producer's/User's Accuracy perubahan, dan korelasi jumlah perubahan per sel 1 km, dibandingkan dengan model tanpa perubahan dan lokasi acak.</li>
   </ul>
   <h4>Catatan</h4>

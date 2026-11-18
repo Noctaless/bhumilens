@@ -1,45 +1,45 @@
 WEBVTT
 
 1
-00:00:00.060 --> 00:00:04.481
+00:00:00.022 --> 00:00:04.650
 To use your own imagery, enter a project name and choose Your own imagery.
 
 2
-00:00:04.481 --> 00:00:08.514
+00:00:04.650 --> 00:00:11.154
 Each row is one year. Enter the year, then upload the main GeoTIFF (for example a dry-season composite).
 
 3
-00:00:08.514 --> 00:00:11.131
+00:00:11.154 --> 00:00:16.537
 Once uploaded, the band count, data type, resolution, and coordinate system are shown.
 
 4
-00:00:11.131 --> 00:00:14.914
+00:00:16.537 --> 00:00:23.801
 Click + Add year for the next year and upload its image. A second-season image (for example wet season) is optional.
 
 5
-00:00:14.914 --> 00:00:21.040
+00:00:23.801 --> 00:00:32.428
 The image type is detected automatically and sets the band order and pixel scale. Check the band order and change it if your file differs.
 
 6
-00:00:21.040 --> 00:00:26.732
+00:00:32.428 --> 00:00:38.134
 The working resolution can be made coarser to speed up processing.
 
 7
-00:00:26.732 --> 00:00:31.772
+00:00:38.134 --> 00:00:46.019
 By default the whole image extent is analysed. Yellow lines are each image's footprint; the green area has data in every year.
 
 8
-00:00:31.772 --> 00:00:36.267
+00:00:46.019 --> 00:00:52.768
 To analyse only part of the image, choose Only inside a boundary (upload a file) and upload a boundary file.
 
 9
-00:00:36.267 --> 00:00:39.482
+00:00:52.768 --> 00:00:59.583
 The boundary is clipped to the image extent, and the share of the boundary covered by imagery is shown below.
 
 10
-00:00:39.482 --> 00:00:48.502
+00:00:59.583 --> 00:01:08.512
 You can also draw the area: choose Only inside the drawn area, click the rectangle icon, then drag on the map.
 
 11
-00:00:48.502 --> 00:00:52.213
+00:01:08.512 --> 00:01:14.162
 Only the active option is used. Click Next to go on to supporting data.

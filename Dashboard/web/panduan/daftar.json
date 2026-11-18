@@ -1,5 +1,5 @@
 {
- "dibuat": "2026-10-14",
+ "dibuat": "2026-11-18",
  "video": [
   {
    "id": "01_mengenal",
@@ -12,8 +12,8 @@
     "en": "Open the example project, switch map layers, click the map, and read the results tabs."
    },
    "durasi": {
-    "id": 65.7,
-    "en": 66.3
+    "id": 84.3,
+    "en": 82.6
    },
    "bab": {
     "id": [
@@ -22,19 +22,19 @@
       "teks": "Tampilan utama"
      },
      {
-      "t": 6.6,
+      "t": 9.1,
       "teks": "Membuka contoh"
      },
      {
-      "t": 12.2,
+      "t": 21.9,
       "teks": "Lapisan peta"
      },
      {
-      "t": 29.3,
+      "t": 43.8,
       "teks": "Klik di peta"
      },
      {
-      "t": 45.7,
+      "t": 60.3,
       "teks": "Panel hasil"
      }
     ],
@@ -44,19 +44,19 @@
       "teks": "Main screen"
      },
      {
-      "t": 6.7,
+      "t": 8.1,
       "teks": "Opening the example"
      },
      {
-      "t": 13.2,
+      "t": 20.5,
       "teks": "Map layers"
      },
      {
-      "t": 29.9,
+      "t": 41.9,
       "teks": "Clicking the map"
      },
      {
-      "t": 46.2,
+      "t": 58.5,
       "teks": "Results panel"
      }
     ]
@@ -73,8 +73,8 @@
     "en": "Pick years, draw the study area on the map, then run the classification."
    },
    "durasi": {
-    "id": 56,
-    "en": 56
+    "id": 85.2,
+    "en": 83.6
    },
    "bab": {
     "id": [
@@ -83,19 +83,19 @@
       "teks": "Langkah 1: Sumber citra"
      },
      {
-      "t": 11,
+      "t": 24.5,
       "teks": "Langkah 2: Menggambar wilayah"
      },
      {
-      "t": 30.6,
+      "t": 49.8,
       "teks": "Langkah 3: Data pendukung"
      },
      {
-      "t": 39.4,
+      "t": 62.4,
       "teks": "Langkah 4: Jalankan"
      },
      {
-      "t": 48,
+      "t": 71,
       "teks": "Setelah proses selesai"
      }
     ],
@@ -105,19 +105,19 @@
       "teks": "Step 1: Imagery source"
      },
      {
-      "t": 10.9,
+      "t": 21.4,
       "teks": "Step 2: Drawing the area"
      },
      {
-      "t": 30.6,
+      "t": 47.3,
       "teks": "Step 3: Supporting data"
      },
      {
-      "t": 39.4,
+      "t": 60.5,
       "teks": "Step 4: Run"
      },
      {
-      "t": 48,
+      "t": 69,
       "teks": "When processing finishes"
      }
     ]
@@ -126,28 +126,36 @@
   {
    "id": "03_unggah_batas",
    "judul": {
-    "id": "Mengunggah batas wilayah",
-    "en": "Uploading an area boundary"
+    "id": "Batas wilayah: unggah berkas atau batas BIG",
+    "en": "Area boundary: upload a file or use BIG boundaries"
    },
    "ringkas": {
-    "id": "Memakai berkas batas (GeoPackage, GeoJSON, KML, shapefile .zip) sebagai wilayah kajian.",
-    "en": "Use a boundary file (GeoPackage, GeoJSON, KML, zipped shapefile) as the study area."
+    "id": "Memakai berkas batas (GeoPackage, GeoJSON, KML, shapefile .zip), atau memilih provinsi, kabupaten/kota, kecamatan, dan desa dari batas administrasi BIG.",
+    "en": "Use a boundary file (GeoPackage, GeoJSON, KML, zipped shapefile), or pick a province, regency/city, district, and village from BIG administrative boundaries."
    },
    "durasi": {
-    "id": 22.5,
-    "en": 22.6
+    "id": 76.2,
+    "en": 75.1
    },
    "bab": {
     "id": [
      {
-      "t": 0.1,
+      "t": 0,
       "teks": "Unggah batas wilayah"
+     },
+     {
+      "t": 30.3,
+      "teks": "Batas administrasi BIG"
      }
     ],
     "en": [
      {
       "t": 0,
       "teks": "Upload an area boundary"
+     },
+     {
+      "t": 29.9,
+      "teks": "BIG administrative boundaries"
      }
     ]
    }
@@ -163,13 +171,13 @@
     "en": "Upload a GeoTIFF per year, check the band order, then choose the extent: whole image, boundary, or a drawn area."
    },
    "durasi": {
-    "id": 52,
-    "en": 52.2
+    "id": 78.1,
+    "en": 74.2
    },
    "bab": {
     "id": [
      {
-      "t": 0.1,
+      "t": 0,
       "teks": "Memilih citra sendiri"
      },
      {
@@ -177,45 +185,45 @@
       "teks": "Mengunggah citra per tahun"
      },
      {
-      "t": 14.9,
+      "t": 22,
       "teks": "Jenis citra dan band"
      },
      {
-      "t": 25.5,
+      "t": 39.3,
       "teks": "Wilayah: seluruh cakupan citra"
      },
      {
-      "t": 31.8,
+      "t": 45.5,
       "teks": "Wilayah: potong dengan batas"
      },
      {
-      "t": 39.5,
+      "t": 59.2,
       "teks": "Wilayah: gambar area"
      }
     ],
     "en": [
      {
-      "t": 0.1,
+      "t": 0,
       "teks": "Using your own imagery"
      },
      {
-      "t": 4.5,
+      "t": 4.4,
       "teks": "Uploading imagery per year"
      },
      {
-      "t": 14.9,
+      "t": 20.3,
       "teks": "Image type and bands"
      },
      {
-      "t": 25.5,
+      "t": 36.9,
       "teks": "Area: the full image extent"
      },
      {
-      "t": 31.8,
+      "t": 43.2,
       "teks": "Area: clip to a boundary"
      },
      {
-      "t": 39.5,
+      "t": 56,
       "teks": "Area: draw an area"
      }
     ]
@@ -228,12 +236,12 @@
     "en": "Adding digitised polygons"
    },
    "ringkas": {
-    "id": "Mengunggah poligon per tahun dan mencocokkan nilai kolom dengan kelas 1–4.",
-    "en": "Upload polygons per year and match column values to classes 1–4."
+    "id": "Mengunduh templat poligon latih/uji (Shapefile atau GeoPackage), mengunggah poligon per tahun, dan mencocokkan nilai kolom dengan kelas 1–4.",
+    "en": "Download the training/test polygon template (Shapefile or GeoPackage), upload polygons per year, and match column values to classes 1–4."
    },
    "durasi": {
-    "id": 43.5,
-    "en": 43.4
+    "id": 76.4,
+    "en": 76
    },
    "bab": {
     "id": [
@@ -242,11 +250,11 @@
       "teks": "Poligon digitasi"
      },
      {
-      "t": 11,
+      "t": 26.2,
       "teks": "Mengunggah dan mencocokkan kelas"
      },
      {
-      "t": 30.1,
+      "t": 57,
       "teks": "Tahun lain dan pembagian latih/uji"
      }
     ],
@@ -256,11 +264,11 @@
       "teks": "Digitised polygons"
      },
      {
-      "t": 11,
+      "t": 25.9,
       "teks": "Uploading and matching classes"
      },
      {
-      "t": 30.1,
+      "t": 57.8,
       "teks": "Other years and the train/test split"
      }
     ]
@@ -277,8 +285,8 @@
     "en": "Built-up projection settings, scenarios, model validation, and factors and constraints."
    },
    "durasi": {
-    "id": 58.1,
-    "en": 57.8
+    "id": 87.2,
+    "en": 82.5
    },
    "bab": {
     "id": [
@@ -287,7 +295,7 @@
       "teks": "Pengaturan proyeksi"
      },
      {
-      "t": 27.8,
+      "t": 45.9,
       "teks": "Hasil proyeksi"
      }
     ],
@@ -297,7 +305,7 @@
       "teks": "Projection settings"
      },
      {
-      "t": 27.8,
+      "t": 43.8,
       "teks": "Projection results"
      }
     ]
@@ -314,8 +322,8 @@
     "en": "Choose groups or individual files, check the time estimate, and download the .zip."
    },
    "durasi": {
-    "id": 33.6,
-    "en": 33.7
+    "id": 39.2,
+    "en": 40.6
    },
    "bab": {
     "id": [
@@ -324,11 +332,11 @@
       "teks": "Membuka jendela unduh"
      },
      {
-      "t": 5.9,
+      "t": 7,
       "teks": "Memilih berkas"
      },
      {
-      "t": 23.4,
+      "t": 26.7,
       "teks": "Mengemas dan mengunduh"
      }
     ],
@@ -338,11 +346,11 @@
       "teks": "Opening the download window"
      },
      {
-      "t": 6,
+      "t": 7.5,
       "teks": "Choosing files"
      },
      {
-      "t": 23.5,
+      "t": 27,
       "teks": "Packaging and downloading"
      }
     ]
@@ -359,8 +367,8 @@
     "en": "Reopen a project, read About the method, and switch the display language."
    },
    "durasi": {
-    "id": 32.3,
-    "en": 32.2
+    "id": 33.6,
+    "en": 33.9
    },
    "bab": {
     "id": [
@@ -369,11 +377,11 @@
       "teks": "Membuka proyek tersimpan"
      },
      {
-      "t": 10.1,
+      "t": 11.1,
       "teks": "Tentang metode"
      },
      {
-      "t": 19.9,
+      "t": 21.2,
       "teks": "Bahasa tampilan"
      }
     ],
@@ -383,12 +391,65 @@
       "teks": "Opening a saved project"
      },
      {
-      "t": 10.1,
+      "t": 11.2,
       "teks": "About the method"
      },
      {
-      "t": 19.8,
+      "t": 21.4,
       "teks": "Display language"
+     }
+    ]
+   }
+  },
+  {
+   "id": "09_uji_akurasi",
+   "judul": {
+    "id": "Uji akurasi dan verifikasi lapangan",
+    "en": "Accuracy assessment and field validation"
+   },
+   "ringkas": {
+    "id": "Membuat titik uji acak untuk dilabeli dari citra, membuat titik verifikasi lapangan, lalu menghitung akurasi berbobot luas.",
+    "en": "Create random test points to label from imagery, create field validation points, then compute area-weighted accuracy."
+   },
+   "durasi": {
+    "id": 74.2,
+    "en": 76.3
+   },
+   "bab": {
+    "id": [
+     {
+      "t": 0,
+      "teks": "Akurasi indikatif dan akurasi resmi"
+     },
+     {
+      "t": 11.6,
+      "teks": "A. Titik uji acak dari citra"
+     },
+     {
+      "t": 41.7,
+      "teks": "B. Titik verifikasi lapangan"
+     },
+     {
+      "t": 48.7,
+      "teks": "C. Hitung hasil lapangan"
+     }
+    ],
+    "en": [
+     {
+      "t": 0,
+      "teks": "Indicative and official accuracy"
+     },
+     {
+      "t": 11.3,
+      "teks": "A. Random test points from imagery"
+     },
+     {
+      "t": 44.2,
+      "teks": "B. Field validation points"
+     },
+     {
+      "t": 51,
+      "teks": "C. Compute field results"
      }
     ]
    }

@@ -1,45 +1,45 @@
 WEBVTT
 
 1
-00:00:00.059 --> 00:00:04.514
+00:00:00.020 --> 00:00:04.841
 Untuk memakai citra sendiri, isi nama proyek lalu pilih Citra milik pengguna.
 
 2
-00:00:04.514 --> 00:00:08.563
+00:00:04.841 --> 00:00:12.404
 Setiap baris mewakili satu tahun. Isi tahunnya, lalu unggah berkas GeoTIFF citra utama (misalnya komposit musim kemarau).
 
 3
-00:00:08.563 --> 00:00:11.167
+00:00:12.404 --> 00:00:18.165
 Setelah terunggah, jumlah band, tipe data, resolusi, dan sistem koordinat citra ditampilkan.
 
 4
-00:00:11.167 --> 00:00:14.893
+00:00:18.165 --> 00:00:25.980
 Klik + Tambah tahun untuk tahun berikutnya, lalu unggah citranya. Citra musim kedua (misalnya musim hujan) bersifat opsional.
 
 5
-00:00:14.893 --> 00:00:21.034
+00:00:25.980 --> 00:00:34.794
 Jenis citra dikenali otomatis dan menentukan urutan band serta skala nilai piksel. Periksa urutan band; ubah bila berbeda dengan berkas Anda.
 
 6
-00:00:21.034 --> 00:00:26.732
+00:00:34.794 --> 00:00:40.480
 Resolusi kerja dapat dibuat lebih kasar untuk mempercepat proses.
 
 7
-00:00:26.732 --> 00:00:31.754
+00:00:40.480 --> 00:00:49.679
 Secara bawaan seluruh cakupan citra dianalisis. Garis kuning adalah jejak tiap citra; area hijau adalah bagian yang memiliki data pada semua tahun.
 
 8
-00:00:31.754 --> 00:00:36.284
+00:00:49.679 --> 00:00:55.993
 Untuk menganalisis bagian tertentu saja, pilih Hanya di dalam batas wilayah lalu unggah berkas batas.
 
 9
-00:00:36.284 --> 00:00:39.494
+00:00:55.993 --> 00:01:02.131
 Batas dipotong sesuai cakupan citra. Persentase batas yang tertutup citra ditampilkan di bawahnya.
 
 10
-00:00:39.494 --> 00:00:48.284
+00:01:02.131 --> 00:01:10.541
 Anda juga dapat menggambar area: pilih Hanya di dalam area yang digambar, klik ikon persegi, lalu seret di peta.
 
 11
-00:00:48.284 --> 00:00:51.953
+00:01:10.541 --> 00:01:18.119
 Hanya satu pilihan yang dipakai, yaitu pilihan yang sedang aktif. Klik Lanjut untuk ke data pendukung.

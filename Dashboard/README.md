@@ -12,6 +12,12 @@ tidak disalin). Proyeksi lahan terbangun memakai `engine/proyeksi.py`: metode sa
 2. **Wilayah**: menyesuaikan sumber citra.
    - GEE: wilayah wajib (unggah batas gpkg/geojson/kml/zip-shp, atau gambar di peta); citra diambil
      mengikuti wilayah (+1 km di tepi).
+   - **Pilih batas administrasi (BIG)**, khusus Indonesia: Provinsi -> Kabupaten/kota -> (Kecamatan) -> (Desa),
+     satuan rekap kab/kota (bawaan), kecamatan, desa, atau satu wilayah. `engine/batas_big.py` membaca layanan
+     `BATASWILAYAH/BATAS_DESAKEL_AR` (geoservices.big.go.id); kecamatan/kab/provinsi = gabungan desa. Cache di
+     `%LOCALAPPDATA%\BPN_Dashboard\batas_big` (daftar 30 hari, geometri per kab/kota 90 hari). Hasilnya diperlakukan
+     seperti berkas unggahan; batas desa terpilih disimpan ke proyek sebagai `batas_desa.gpkg` (rekap per
+     desa/kecamatan di proyeksi tanpa RBI). Batas luas tetap 2 juta ha (`BATAS_MAKS_HA`).
    - Citra unggahan: wilayah = **irisan jejak data semua citra** (bukan kotak file). Batas yang
      diunggah/digambar opsional, hanya untuk memotong & merekap per wilayah, dan otomatis dipotong ke
      irisan itu (wilayah tanpa citra dibuang). Jejak & persen tertutup tampil di peta sebelum proyek dibuat.
@@ -86,7 +92,7 @@ ID project GEE diatur di `pengaturan.yaml`.
 |---|---|
 | `server.py` | server HTTP lokal (pustaka standar) + API |
 | `web/` | tampilan (HTML/CSS/JS, Leaflet dari CDN) |
-| `web/panduan.js`, `web/panduan/` | halaman **Panduan** (8 video cara pakai + teks keterangan ID/EN `.vtt`, daftar di `daftar.json`) |
+| `web/panduan.js`, `web/panduan/` | halaman **Panduan** (9 video cara pakai + teks keterangan ID/EN `.vtt`, daftar di `daftar.json`) |
 | `tools/rekam_panduan/` | perekam otomatis video panduan (Chrome headless + ffmpeg); lihat README di folder itu |
 | `engine/proyek.py` | folder proyek per AoI: `proyek.yaml`, batas, grid tetap UTM 10 m |
 | `engine/terbuka_unduh.py` | alternatif tanpa GEE: Sentinel-2 L2A, DEM, pengganti Dynamic World dari Planetary Computer |
@@ -103,9 +109,10 @@ ke proyek setelah lengkap, karena folder ini disinkronkan Google Drive.
 
 ## Panduan video
 
-Tautan **Panduan** di kepala halaman membuka 8 video singkat (±7 menit total): mengenal tampilan,
-proyek Sentinel-2 + gambar wilayah, unggah batas, unggah citra sendiri, poligon digitasi, proyeksi,
-unduh berkas, proyek tersimpan & bahasa. Teks keterangan tampil di bawah video (bahasa mengikuti
+Tautan **Panduan** di kepala halaman membuka 9 video singkat: mengenal tampilan,
+proyek Sentinel-2 + gambar wilayah, batas wilayah (unggah berkas atau batas administrasi BIG), unggah citra sendiri,
+poligon digitasi + templat latih/uji, proyeksi (BAU & LP2B dilindungi), unduh berkas, proyek tersimpan & bahasa,
+uji akurasi (titik uji acak, titik verifikasi lapangan, hitung hasil). Diperbarui 2026-11-18. Teks keterangan tampil di bawah video (bahasa mengikuti
 pilihan tampilan) dan bisa juga ditampilkan di atas video. Tautan langsung: `/?panduan=04_unggah_citra`.
 Bila tampilan dashboard berubah, buat ulang videonya dengan `tools/rekam_panduan/`.
 
@@ -138,7 +145,11 @@ Catatan: semua proses memakai akun/kuota GEE dan laptop pemilik server; proyek r
   sawah/semak, dll.; `unggah.info_poligon`, `KATA_KELAS`); pengguna memeriksa/mengubah per nilai, poligon
   tampil berwarna di peta, dan pemeriksaan otomatis memberi peringatan (kelas kosong, < 10/30 poligon,
   poligon < 100 m², di luar wilayah). Pemetaan dikirim sebagai `poligon_tahun: {th: {token, kolom, peta}}`.
-  Templat siap pakai: `web/templat_poligon_digitasi.gpkg` (EPSG:4326, kolom `kelas` ValueMap 1–4 + warna).
+  Templat siap pakai (tombol unduh di langkah 3): `web/templat_poligon_digitasi.gpkg` dan `web/templat_poligon_digitasi_shp.zip`
+  (Shapefile + .qml + PETUNJUK.txt), EPSG:4326, kolom `kelas` (ValueMap 1–4 + warna), `peran` (latih/uji/kosong = 70:30 otomatis),
+  `catatan`. Dibuat ulang dengan `tools/buat_templat_poligon.py` (gaya diambil dari layer_styles gpkg).
+  Langkah 7 = **Uji akurasi**: A titik uji acak dari citra (isian pelabel → `POST /api/proyek/<id>/titik_uji/hitung`, kunci titik uji
+  otomatis jadi titik desain, padanan 5 m), B titik verifikasi lapangan, C hitung hasil lapangan; tab Akurasi hanya berisi tautan ke A.
 - **Poligon digitasi (format baku)**: satu berkas per tahun citra (kolom `kelas` 1–4, opsional `peran` latih/uji;
   kolom `tahun` tidak wajib — bila ada dan berisi beberapa tahun, hanya baris tahun isian yang dipakai,
   bila hanya berisi tahun lain ditolak). Multipolygon (mis. keluaran SCP) dipecah jadi poligon tunggal;
@@ -157,8 +168,8 @@ spasial 2 km (FoM, Kappa simulasi, AUC, PA/UA, r sel 1 km vs tanpa perubahan & a
 |---|---|---|
 | Faktor | jarak ke terbangun, proporsi terbangun 510 m, kelas asal, lereng, elevasi | RBI: jarak jalan lokal & utama, pusat kab/kota, fasilitas umum |
 | Penghambat mutlak | badan air, lereng ≥ 40% | RBI: sempadan pantai 100 m, sempadan sungai PP 38/2011; RTRW: kawasan lindung & RTH |
-| Skenario | BAU; LBS_dilindungi (bila proyek punya LBS) | RTRW: LP2B_dilindungi (KP2B) |
-| Rekap | per wilayah | RBI: per kecamatan & desa (`ADMINISTRASIDESA_AR`) |
+| Skenario | BAU (LBS hanya untuk rekap; skenario LBS_dilindungi dihapus 2026-11-18) | LP2B_dilindungi (LP2B unggahan atau KP2B RTRW) |
+| Rekap | per wilayah | RBI: per kecamatan & desa (`ADMINISTRASIDESA_AR`); bila tidak ada, `batas_desa.gpkg` dari batas BIG langkah 2 |
 
 Tanpa aturan perkotaan RTRW, sempadan sungai perkotaan memakai proksi proporsi terbangun 510 m ≥ 50%.
 Pengaturan di `proyek/<id>/proyeksi.yaml`; hasil di `proyek/<id>/output/proyeksi/{1_hasil,2_cek,3_proses}`.

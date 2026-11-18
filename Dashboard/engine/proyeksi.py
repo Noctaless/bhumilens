@@ -17,8 +17,9 @@ Model (keputusan 2026-10-12 di Draft/Proyeksi):
                per periode, piksel penghambat dilewati
     - uji blok spasial 2 km (50% belajar / 50% ujian): FoM, Kappa simulasi, AUC, PA/UA, r sel 1 km,
       dibanding model tanpa perubahan & acak
-    - skenario: BAU (penghambat mutlak), LP2B_dilindungi (+ LP2B unggahan; bila tidak ada, + KP2B RTRW),
-      LBS_dilindungi (+ LBS, bila ada); jatah luas sama di semua skenario
+    - skenario: BAU (penghambat mutlak), LP2B_dilindungi (+ LP2B unggahan; bila tidak ada, + KP2B RTRW);
+      jatah luas sama di semua skenario. LBS hanya untuk rekap (terbangun baru di LBS), bukan penghambat;
+      skenario LBS_dilindungi dihapus 2026-11-18 (hasil proyek lama yang memuatnya tetap terbaca)
 
 Pengaturan: <proyek>/proyeksi.yaml (ditulis dashboard), mis.:
     tahun_awal: 2016          # periode kalibrasi (bawaan: dua tahun peta terakhir)
@@ -739,7 +740,7 @@ def tahap_penghambat(c):
         catatan.append("LP2B tidak tersedia (LP2B tidak diunggah dan KP2B RTRW tidak dipilih); skenario LP2B_dilindungi tidak dibuat.")
     lbs = c.lbs()
     if lbs is not None:
-        LAPIS[64] = ("LBS", lbs, "skenario LBS_dilindungi", c.p.cfg.get("lbs_sumber") or "LBS proyek")
+        LAPIS[64] = ("LBS", lbs, "acuan rekap (bukan penghambat)", c.p.cfg.get("lbs_sumber") or "LBS proyek")
 
     kode = np.zeros(c.shape, "uint8")
     for bit, (_, m, _, _) in LAPIS.items():
@@ -767,7 +768,8 @@ def tahap_penghambat(c):
         rk.drop(columns="kode").round(1).to_excel(w, sheet_name="Rekap", index=False)
         pd.DataFrame({"keterangan": catatan + [
             "Kode bit penghambat.tif band 1: 1 badan air, 2 kawasan lindung RTRW, 4 sempadan pantai, 8 sempadan sungai, "
-            "16 lereng curam, 32 LP2B (unggahan) atau KP2B RTRW, 64 LBS; kode = jumlah bit; 255 = di luar wilayah",
+            "16 lereng curam, 32 LP2B (unggahan) atau KP2B RTRW, 64 LBS (acuan rekap, bukan penghambat); kode = jumlah bit; "
+            "255 = di luar wilayah",
             f"jadi_terbangun_kalibrasi = perubahan ke Terbangun {c.t0}-{c.t1} yang berada di dalam penghambat "
             "(RTRW/LBS disusun belakangan: belum tentu pelanggaran pada saat terjadi)"]}).to_excel(w, sheet_name="Catatan", index=False)
     _json(c.out / "penghambat.json", {"lapis": rk.to_dict("records"), "catatan": catatan,
@@ -1005,8 +1007,6 @@ def tahap_proyeksi(c):
     SKENARIO = {"BAU": ["mutlak"]}
     if LAR["kp2b"].any():
         SKENARIO["LP2B_dilindungi"] = ["mutlak", "kp2b"]
-    if LAR["lbs"].any():
-        SKENARIO["LBS_dilindungi"] = ["mutlak", "lbs"]
     unit_px, nama_unit = c.unit_wilayah()
     UNIT = list(np.unique(unit_px[valid]))
     laju = {(k, cl): ((a == cl) & (b == 2) & valid & (unit_px == k)).sum() / max(((a == cl) & valid & (unit_px == k)).sum(), 1)
@@ -1066,8 +1066,10 @@ def tahap_proyeksi(c):
     ada_kp2b, ada_lbs = kp2b.any(), lbs.any()
     f_ph = c.out / "penghambat.json"
     label_lp2b = (json.loads(f_ph.read_text(encoding="utf-8")).get("label_lp2b") if f_ph.exists() else None) or "KP2B"
-    # desa & kecamatan dari RBI (bila ada)
+    # desa & kecamatan dari RBI (bila ada); bila tidak, dari batas desa BIG yang dipilih di langkah 2
     desa = c.rbi("ADMINISTRASIDESA_AR")
+    if desa is None and (c.p.folder / "batas_desa.gpkg").exists():
+        desa = gpd.read_file(c.p.folder / "batas_desa.gpkg").to_crs(c.crs)
     batas = gpd.read_file(c.p.batas).to_crs(c.crs)
     if desa is not None:
         desa = desa[desa.intersects(batas.union_all())].reset_index(drop=True)
@@ -1080,6 +1082,11 @@ def tahap_proyeksi(c):
     rek = lambda ids, n, m: np.bincount(ids[m], minlength=n + 1)[1:n + 1] * ha
 
     RINGKAS, TAHUN_JADI = {}, {}
+    # hasil lama dibuang dulu: skenario/algoritma yang tidak dijalankan lagi (mis. LBS_dilindungi yang dihapus,
+    # ANN yang tidak dicentang) jangan sampai tetap terbaca dashboard sebagai hasil terbaru
+    for pola in ("proyeksi_*_*_*.tif*", "tahun_jadi_terbangun_*.tif*", "rekap_proyeksi_*.xlsx"):
+        for f in c.hasil.glob(pola):
+            f.unlink(missing_ok=True)
     for ALG in c.c["algoritma"]:
         pk = joblib.load(c.proses / f"model_{ALG}.joblib")
         M, FITUR = pk["model"], pk["fitur"]
@@ -1164,7 +1171,7 @@ def tahap_proyeksi(c):
             "Faktor dinamis tiap langkah: jarak ke terbangun, proporsi terbangun sekitar, kelas asal"
             + ("; jalan dari RBI terbaru" if jalan_baru else ""),
             f"Skenario: BAU = penghambat mutlak; LP2B_dilindungi = + {'LP2B (unggahan)' if label_lp2b == 'LP2B' else 'KP2B RTRW'}; "
-            "LBS_dilindungi = + LBS; jatah luas sama",
+            "jatah luas sama",
             f"di_LP2B / di_LBS = lahan yang diproyeksikan jadi Terbangun di dalam {label_lp2b} / LBS = potensi alih fungsi",
             "Perubahan Veg. Tertutup <-> Kelas 4 tidak dimodelkan (kelas tetap)",
         ]

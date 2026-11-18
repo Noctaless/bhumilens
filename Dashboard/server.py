@@ -33,6 +33,9 @@ API (JSON kecuali tile & unduh):
     GET  /api/zip/<job>                      progres penyusunan zip + perkiraan sisa waktu
     GET  /unduh/zip/<job>                    unduh zip yang sudah siap (dialirkan, Content-Length)
     GET  /api/kecepatan?n=<byte>             data acak untuk mengukur kecepatan jaringan (perkiraan waktu unduh)
+    GET  /api/big/daftar?tingkat=provinsi|kabkota|kecamatan|desa&induk=<JSON>   nama wilayah BIG (dropdown)
+    POST /api/big/batas                      {provinsi, kabkota:[..], kecamatan:[..], desa:[..], satuan}
+                                             -> batas wilayah dari BIG sebagai "unggahan" {token, token_desa, info}
 Pengaturan di pengaturan.yaml (folder proyek, ID project GEE, port, proyek demo).
 =====================================================================================
 """
@@ -45,7 +48,8 @@ DASAR = Path(__file__).resolve().parent
 sys.path.insert(0, str(DASAR / "engine"))
 import yaml
 from proyek import Proyek, baca_batas, zona_utm, rapikan_bujur
-import hasil, unggah, proyeksi, validasi
+import hasil, unggah, proyeksi, validasi, batas_big
+from proyek import BATAS_MAKS_HA
 
 ATUR = {"folder_proyek": "proyek", "gee_project": None, "host": "127.0.0.1", "port": 8765, "demo_proyek": None,
         "lbs_nasional": None, "kata_sandi": None}
@@ -242,6 +246,28 @@ def _aoi_dari(d):
     return aoi
 
 
+def batas_dari_big(d):
+    """Pilihan wilayah administrasi BIG -> dua berkas di folder unggahan sementara (diperlakukan seperti
+    unggahan): batas per satuan wilayah (token, dipakai sebagai AoI) dan batas desa terpilih (token_desa,
+    disimpan ke proyek sebagai batas_desa.gpkg untuk rekap per desa/kecamatan tanpa RBI)."""
+    w, desa = batas_big.susun(d)
+    c = w.union_all().centroid
+    luas = float(w.to_crs(zona_utm(c.x, c.y)).area.sum() / 1e4)
+    if luas > BATAS_MAKS_HA:
+        raise ValueError(f"Wilayah terpilih seluas {luas:,.0f} ha melebihi batas {BATAS_MAKS_HA:,} ha. "
+                         "Pilih lebih sedikit kabupaten/kota, lalu buat proyek terpisah untuk sisanya.")
+    out = {}
+    for kunci, g, nama in (("token", w, "batas_BIG.geojson"), ("token_desa", desa, "batas_desa_BIG.geojson")):
+        tk = uuid.uuid4().hex[:12]
+        f = SINGGAH / tk / nama
+        f.parent.mkdir(parents=True)
+        g.to_file(f, driver="GeoJSON")
+        out[kunci] = tk
+    out |= {"nama": "batas_BIG.geojson", "jenis": "vektor", "info": pratinjau_vektor(SINGGAH / out["token"] / "batas_BIG.geojson"),
+            "n_desa": len(desa), "status_desa": batas_big.ringkas_status(desa), "sumber": batas_big.SUMBER}
+    return out
+
+
 def cek_cakupan(d):
     citra = [_dari_token(t) for t in d.get("citra") or []]
     if not citra:
@@ -293,7 +319,12 @@ def buat_proyek_baru(d):
                    if pol_aturan[th].get("kolom") else _dari_token(tk) for th, tk in sorted(pol_tahun.items())}
     else:
         poligon = _dari_token(d.get("poligon_uji"))
+    aoi_desa = _dari_token(d.get("aoi_desa")) if d.get("aoi") else None     # batas desa BIG (opsional)
     p, catatan = unggah.buat_dari_unggahan(INDUK, nama, tahun, aoi, gee, lbs, poligon, citra, nasional, sumber_data)
+    if aoi_desa is not None:
+        import geopandas as gpd
+        gpd.read_file(aoi_desa).to_file(p.folder / "batas_desa.gpkg", driver="GPKG")
+        shutil.rmtree(aoi_desa.parent, ignore_errors=True)
     # simpan file asli di proyek/unggahan (bukti & bisa diproses ulang)
     simpan = p.folder / "unggahan"
     simpan.mkdir(exist_ok=True)
@@ -360,6 +391,29 @@ def jalankan_validasi(p, d):
     atur["nama_berkas"], atur["nama_peta"] = nama.get("tabel"), nama.get("peta")
     hasil_v = validasi.jalankan(p, pakai["tabel"], atur, f_peta=pakai["peta"], f_foto=pakai["foto"], f_desain=pakai["desain"])
     return {**info_validasi(p), "hasil": hasil_v}
+
+
+def hitung_titik_uji(p, d):
+    """Isian pelabel titik uji acak (token) -> akurasi berbobot luas. Sama dengan langkah 7 bagian C dengan
+    kunci_titik_uji.xlsx sebagai titik desain (jarak padanan 5 m, kelas dibaca di posisi titik desain)."""
+    h = validasi.info_titik_uji(p)["hasil"]
+    kunci = validasi.folder_titik_uji(p) / "kunci_titik_uji.xlsx"
+    if not h or not kunci.exists():
+        raise ValueError("Buat titik uji terlebih dahulu.")
+    f = _dari_token(d.get("tabel"))
+    if f is None:
+        raise ValueError("Unggah isian pelabel yang sudah diisi.")
+    info = validasi.periksa(f)
+    tb = info["tebakan"]
+    if not tb.get("kelas"):
+        raise ValueError("Kolom kelas_acuan belum berisi angka 1–4. Isi kelas setiap titik lalu unggah lagi.")
+    tk = uuid.uuid4().hex[:12]
+    (SINGGAH / tk).mkdir(parents=True)
+    shutil.copy2(kunci, SINGGAH / tk / kunci.name)
+    return jalankan_validasi(p, {"tabel": d["tabel"], "desain": tk, "sheet": info["sheet"],
+                                 "kolom": {k: tb.get(k) for k in ("kelas", "lintang", "bujur", "kode")},
+                                 "desain_sheet": "Titik", "posisi": "desain", "batas_m": 5,
+                                 "peta": f"klasifikasi_{h['atur']['tahun']}", "proyeksi": None})
 
 
 def simpan_proyeksi(p, d):
@@ -452,6 +506,7 @@ def detail(p):
     d["sumber_terbuka"] = _json_file(p.data / "sumber_terbuka.json") if p.terbuka else None
     d["citra"] = p.cfg.get("citra")
     d["lbs_sumber"] = p.cfg.get("lbs_sumber") or ("LBS (unggahan)" if p.lbs else None)
+    d["batas_desa_big"] = (p.folder / "batas_desa.gpkg").exists()
     d["proyeksi"] = {"ada": (proyeksi.folder_keluaran(p) / "proyeksi.json").exists(),
                      "proses": _status_proses(p, "proyeksi")}
     try:
@@ -526,7 +581,7 @@ def daftar_berkas(p):
         if kunci == "klasifikasi":
             fs = [*sorted(d.glob(pola)), p.output / "BACA_SAYA.txt"]
         elif kunci == "batas":
-            fs = [p.folder / "batas_aoi.gpkg", p.folder / "proyek.yaml", p.folder / "proyeksi.yaml",
+            fs = [p.folder / "batas_aoi.gpkg", p.folder / "batas_desa.gpkg", p.folder / "proyek.yaml", p.folder / "proyeksi.yaml",
                   *p.data.glob("*.gpkg"), *(p.folder / "unggahan").rglob("*")]
         else:
             fs = d.rglob(pola) if rek else d.glob(pola)
@@ -749,6 +804,8 @@ class Penangan(BaseHTTPRequestHandler):
             return self._kirim(os.urandom(n), "application/octet-stream", extra={"Cache-Control": "no-store"})
         if len(bag) == 3 and bag[1] == "zip":
             return self._kirim(status_zip(bag[2]))
+        if bag[1:] == ["big", "daftar"]:
+            return self._kirim(batas_big.daftar(q.get("tingkat", ""), json.loads(q.get("induk") or "{}")))
         if bag[1:] == ["templat"]:
             return self._kirim(unggah.TEMPLAT)
         if bag[1:] == ["pengaturan"]:
@@ -808,6 +865,9 @@ class Penangan(BaseHTTPRequestHandler):
 
     def _post(self):
         bag = [x for x in urlparse(self.path).path.strip("/").split("/") if x]
+        if bag == ["api", "big", "batas"]:
+            n = int(self.headers.get("Content-Length", 0))
+            return self._kirim(batas_dari_big(json.loads(self.rfile.read(n) or b"{}")))
         if bag == ["api", "cakupan"]:
             n = int(self.headers.get("Content-Length", 0))
             return self._kirim(cek_cakupan(json.loads(self.rfile.read(n) or b"{}")))
@@ -817,6 +877,9 @@ class Penangan(BaseHTTPRequestHandler):
         if len(bag) == 4 and bag[:2] == ["api", "proyek"] and bag[3] == "proyeksi":
             n = int(self.headers.get("Content-Length", 0))
             return self._kirim(simpan_proyeksi(_proyek(bag[2]), json.loads(self.rfile.read(n) or b"{}")))
+        if len(bag) == 5 and bag[:2] == ["api", "proyek"] and bag[3:] == ["titik_uji", "hitung"]:
+            n = int(self.headers.get("Content-Length", 0))
+            return self._kirim(hitung_titik_uji(_proyek(bag[2]), json.loads(self.rfile.read(n) or b"{}")))
         if len(bag) == 4 and bag[:2] == ["api", "proyek"] and bag[3] == "titik_uji":
             n = int(self.headers.get("Content-Length", 0))
             p = _proyek(bag[2])

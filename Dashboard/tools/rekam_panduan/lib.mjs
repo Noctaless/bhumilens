@@ -10,6 +10,7 @@ fs.mkdirSync(path.join(SCR, "rekam"), {recursive: true});
 const CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const FFMPEG = process.env.FFMPEG || "C:/Users/ASUS/AppData/Local/Microsoft/WinGet/Packages/Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe/ffmpeg-9.0.2-full_build/bin/ffmpeg.exe";
 const PORT_DBG = 9333;
+const CPS = 16;                                        // kecepatan baca keterangan (huruf/detik)
 export const BASE = `http://127.0.0.1:${process.env.BHUMI_PORT || 8799}/`;
 export const W = 1440, H = 900, DPR = 4 / 3;
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -77,6 +78,11 @@ export async function bukaBrowser(lang = "id") {          // bahasa Chrome = tek
   const c = new CDP(ws);
   const sandi = fs.readFileSync(path.resolve(import.meta.dirname, "../../pengaturan.yaml"), "utf8");
   const pw = (sandi.match(/^kata_sandi:\s*"?([^"#\r\n]+?)"?\s*(#.*)?$/m) || [])[1] || "";
+  // galat JavaScript halaman selama rekaman -> konsol + rekam/galat_js.log (sekaligus uji UI)
+  const fGalat = path.join(SCR, "rekam", "galat_js.log");
+  const catat = t => { console.log("  ! galat halaman:", t); fs.appendFileSync(fGalat, `${new Date().toISOString()} [${lang}] ${t}\n`); };
+  c.on["Runtime.exceptionThrown"] = p => catat(p.exceptionDetails?.exception?.description || p.exceptionDetails?.text);
+  c.on["Runtime.consoleAPICalled"] = p => { if (p.type === "error") catat(p.args.map(a => a.value ?? a.description).join(" ")); };
   await c.send("Page.enable"); await c.send("Runtime.enable"); await c.send("Network.enable"); await c.send("DOM.enable");
   await c.send("Network.setExtraHTTPHeaders", {headers: {Authorization: "Basic " + Buffer.from("rekam:" + pw).toString("base64")}});
   await c.send("Emulation.setDeviceMetricsOverride", {width: W, height: H, deviceScaleFactor: DPR, mobile: false});
@@ -126,7 +132,18 @@ export class Rekaman {
   // keterangan (teks Indonesia & Inggris) mulai sekarang sampai keterangan berikutnya
   // teks sesuai bahasa rekaman (UI dan keterangan video mengikuti bahasa yang sama)
   L(id, en) { return this.lang === "en" ? en : id; }
-  async cap(id, en, jeda = 0) { this.cues.push({t: this.now(), id, en}); if (jeda) await sleep(jeda); }
+  // Keterangan ditahan minimal sesuai kecepatan baca (CPS huruf/detik, 2,5-10 dtk) sebelum keterangan berikutnya
+  // atau akhir video, agar kalimat panjang sempat terbaca (dulu bisa hanya 2-3 dtk untuk 100+ huruf).
+  async tahanCap() {
+    if (this.capT == null) return;
+    const sisa = Math.min(10, Math.max(2.5, this.capLen / CPS)) - (this.now() - this.capT);
+    if (sisa > 0) await sleep(sisa * 1000);
+  }
+  async cap(id, en, jeda = 0) {
+    await this.tahanCap();
+    this.cues.push({t: this.now(), id, en}); this.capT = this.now(); this.capLen = (this.lang === "en" ? en : id).length;
+    if (jeda) await sleep(jeda);
+  }
   async bab(id, en) { this.cues.push({t: this.now(), bab: true, id, en}); }
   async kotak(sel) {
     return this.js(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return null;
@@ -238,7 +255,7 @@ export class Rekaman {
   }
   async terbang(lat, lng, z, ms = 1500) { await this.js(`map.flyTo([${lat}, ${lng}], ${z}, {duration: ${ms / 1000}}), 0`); await sleep(ms + 300); await this.tiles(); }
   async selesai(ekor = 1200) {
-    await sleep(ekor); await this.c.send("Page.stopScreencast"); delete this.c.on["Page.screencastFrame"];
+    await this.tahanCap(); await sleep(ekor); await this.c.send("Page.stopScreencast"); delete this.c.on["Page.screencastFrame"];
     const akhir = this.now(); await sleep(300); return this.rakit(akhir);
   }
   rakit(akhir) {

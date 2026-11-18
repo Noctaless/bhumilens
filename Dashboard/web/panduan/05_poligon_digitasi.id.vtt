@@ -1,37 +1,41 @@
 WEBVTT
 
 1
-00:00:00.020 --> 00:00:03.947
+00:00:00.017 --> 00:00:09.092
 Poligon digitasi manual membuat peta lebih tepat dan memungkinkan akurasi diukur. Isiannya ada di langkah 3, satu isian untuk setiap tahun citra.
 
 2
-00:00:03.947 --> 00:00:11.042
-Belum punya poligon? Buka bagian ini untuk mengunduh templat QGIS dan membaca cara menyiapkannya.
+00:00:09.092 --> 00:00:19.099
+Belum punya poligon? Unduh templat poligon latih dan uji dalam format Shapefile (.zip) atau GeoPackage. Kolom kelas dan peran sudah berupa pilihan, dan warna kelas langsung tampil di QGIS.
 
 3
-00:00:11.042 --> 00:00:14.170
-Unggah berkas poligon tahun 2021 pada isiannya. Format berkas bebas: GeoPackage, GeoJSON, atau shapefile dalam .zip.
+00:00:19.099 --> 00:00:26.182
+Cara menyiapkan poligon dijelaskan di bagian ini.
 
 4
-00:00:14.170 --> 00:00:16.780
-Poligon tampil di peta dengan warna kelasnya. Pilih kolom yang berisi kelas; di sini kolom Lahan.
+00:00:26.182 --> 00:00:33.440
+Unggah berkas poligon tahun 2021 pada isiannya. Format berkas bebas: GeoPackage, GeoJSON, atau shapefile dalam .zip.
 
 5
-00:00:16.780 --> 00:00:22.008
-Nilai yang dikenali, seperti Air, Bangunan, Hutan, dan Sawah, langsung dipadankan dengan kelas 1–4. Nilai lain seperti Awan otomatis tidak dipakai.
+00:00:33.440 --> 00:00:39.515
+Poligon tampil di peta dengan warna kelasnya. Pilih kolom yang berisi kelas; di sini kolom Lahan.
 
 6
-00:00:22.008 --> 00:00:26.894
-Padanan setiap nilai dapat diubah bila perlu; warna poligon di peta ikut berubah.
+00:00:39.515 --> 00:00:48.717
+Nilai yang dikenali, seperti Air, Bangunan, Hutan, dan Sawah, langsung dipadankan dengan kelas 1–4. Nilai lain seperti Awan otomatis tidak dipakai.
 
 7
-00:00:26.894 --> 00:00:30.108
-Pemeriksaan otomatis memberi peringatan, misalnya bila jumlah poligon sebuah kelas kurang dari 30.
+00:00:48.717 --> 00:00:53.786
+Padanan setiap nilai dapat diubah bila perlu; warna poligon di peta ikut berubah.
 
 8
-00:00:30.108 --> 00:00:38.483
-Ulangi untuk tahun 2016. Poligon dibagi otomatis: sekitar 70% melatih model, sekitar 30% hanya dipakai untuk mengukur akurasi.
+00:00:53.786 --> 00:00:59.913
+Pemeriksaan otomatis memberi peringatan, misalnya bila jumlah poligon sebuah kelas kurang dari 30.
 
 9
-00:00:38.483 --> 00:00:43.497
+00:00:59.913 --> 00:01:09.357
+Ulangi untuk tahun 2016. Bila kolom peran kosong, poligon dibagi otomatis: sekitar 70% melatih model, sekitar 30% hanya dipakai untuk mengukur akurasi.
+
+10
+00:01:09.357 --> 00:01:16.378
 Pada ringkasan, metode berubah menjadi Gabungan: sampel otomatis ditambah poligon latih Anda.

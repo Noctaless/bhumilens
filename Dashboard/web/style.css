@@ -299,3 +299,19 @@ a.lk.tb { display: inline-flex; align-items: center; gap: 6px; color: var(--tx);
   border-radius: 8px; padding: 6px 11px; background: var(--panel2); }
 a.lk.tb svg { width: 15px; height: 15px; flex: none; color: var(--ac); }
 a.lk.tb:hover { border-color: var(--ac); color: var(--tx); }
+
+/* Langkah 2: pilihan batas administrasi BIG (daftar centang dengan pencarian) */
+.bigDaftar { background: var(--panel2); border: 1px solid var(--line); border-radius: 7px; padding: 6px; }
+.bigDaftar .bigCari { margin-bottom: 6px; padding: 5px 8px; }
+.bigDaftar .bigIsi { max-height: 150px; overflow: auto; }
+.bigDaftar label.bigOpsi { display: flex; gap: 7px; align-items: center; margin: 0; padding: 2px 4px; color: var(--tx); font-size: 12.5px; cursor: pointer; border-radius: 5px; }
+.bigDaftar label.bigOpsi:hover { background: rgba(46,196,166,.1); }
+.bigDaftar label.bigOpsi input { width: auto; margin: 0; }
+.bigDaftar .bigAksi { margin-top: 5px; font-size: 12px; color: var(--mut); }
+.bigDaftar .bigAksi a { font-size: 12px; }
+
+/* Langkah 3: tombol unduh templat poligon */
+.unduh-templat { margin-top: 8px; padding: 8px; border: 1px dashed var(--line); border-radius: 8px; font-size: 12.5px; }
+.unduh-templat .btn { margin: 4px 4px 0 0; }
+/* Langkah 7: bagian A/B/C */
+#c7 details > summary { cursor: pointer; margin-top: 12px; }

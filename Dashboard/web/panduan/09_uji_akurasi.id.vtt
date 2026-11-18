@@ -1,0 +1,37 @@
+WEBVTT
+
+1
+00:00:00.016 --> 00:00:08.395
+Tab Akurasi menampilkan akurasi dari poligon uji. Karena poligon cenderung digambar di lokasi yang mudah, angkanya bersifat indikatif.
+
+2
+00:00:08.395 --> 00:00:13.396
+Untuk akurasi resmi berbobot luas, klik tautan Buat titik uji acak di langkah 7.
+
+3
+00:00:13.396 --> 00:00:21.212
+Bagian A mengundi titik acak per kelas peta. Pilih peta, jumlah titik per kelas, dan jarak minimum, lalu klik Buat titik uji.
+
+4
+00:00:21.212 --> 00:00:27.789
+Tabel menunjukkan luas setiap kelas dan berapa hektare yang diwakili satu titik; inilah dasar bobot luas.
+
+5
+00:00:27.789 --> 00:00:35.299
+Bagikan KML dan isian kepada pelabel tanpa kelas peta. Pelabel menentukan kelas setiap titik dari citra resolusi tinggi.
+
+6
+00:00:35.299 --> 00:00:43.061
+Setelah dilabeli, unggah isian yang sudah diisi lalu klik Hitung akurasi. Kunci titik uji dipakai otomatis untuk bobot luas.
+
+7
+00:00:43.061 --> 00:00:52.946
+Bagian B membuat titik untuk tim lapangan, diundi per strata: terbangun tetap, diprediksi jadi terbangun, sawah LBS, Kelas 4 bukan LBS, dan vegetasi tertutup.
+
+8
+00:00:52.946 --> 00:01:02.959
+Di bagian C, unggah ekspor aplikasi lapangan (GeoJSON SIPETIK, Excel, atau CSV), periksa kolomnya, pilih peta dan proyeksi yang diuji, lalu klik Hitung verifikasi.
+
+9
+00:01:02.959 --> 00:01:14.173
+Hasilnya tampil di tab Verifikasi lapangan: akurasi peta berbobot luas serta ketepatan proyeksi (Figure of Merit). Klik titik di peta untuk melihat foto lapangannya.

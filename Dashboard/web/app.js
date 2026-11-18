@@ -17,7 +17,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&
 // Selang kepercayaan "84.8-91.7" -> "84,8–91,7%" (format Indonesia)
 const ci = v => esc(String(v ?? "–").replace(/\./g, window.BAHASA === "en" ? "." : ",").replace("-", "–")) + (v ? "%" : "");
 const sw = k => `<i class="sw" style="background:${WARNA[k]}"></i>`;
-const S = {aoiMode: 1, aoi: null, lbs: null, pol: {}, baris: [], templat: {}, proyek: null, poll: null, cakup: {status: "kosong"}};
+const S = {aoiMode: 1, aoi: null, big: null, lbs: null, pol: {}, baris: [], templat: {}, proyek: null, poll: null, cakup: {status: "kosong"}};
 
 async function api(url, opt) {
   const r = await fetch(url, opt);
@@ -141,6 +141,7 @@ function cekLangkah2() {
   if (sumber() === "gee") {
     if (S.aoiMode === 1 && !S.aoi) return "Unggah berkas batas wilayah atau pilih opsi menggambar di peta.";
     if (S.aoiMode === 2 && !drawn.getLayers().length) return "Gambar sekurang-kurangnya satu wilayah di peta.";
+    if (S.aoiMode === 4 && !S.big) return "Pilih wilayah administrasi, lalu klik Ambil batas.";
     return null;
   }
   if (S.cakup.status === "proses") return "Mohon tunggu, cakupan citra sedang dihitung.";
@@ -276,15 +277,16 @@ $("unduh").onclick = e => { if (e.target.id === "unduh") $("unduh").classList.re
 // Citra unggahan: wilayah = irisan data semua citra; batas unggah/gambar hanya memotong & merekap.
 function setAoiMode(n) {
   S.aoiMode = n;
-  [1, 2, 3].forEach(i => { $("aoi" + i).hidden = i !== n; $("tA" + i).querySelector("input").checked = i === n; });
+  [1, 2, 3, 4].forEach(i => { $("aoi" + i).hidden = i !== n; $("tA" + i).querySelector("input").checked = i === n; });
   if (n === 2) map.addControl(ctlDraw); else map.removeControl(ctlDraw);
   $("iAoi").textContent = ""; $("e1").textContent = "";
-  if (lyAoi && n !== 1) { map.removeLayer(lyAoi); lyAoi = null; }
+  if (lyAoi) { map.removeLayer(lyAoi); lyAoi = null; }
   if (n === 2) map.addLayer(drawn); else map.removeLayer(drawn);   // gambar hanya tampil di tab-nya
   if (n === 1 && S.aoi) infoAoi(S.aoi.info);
   if (n === 2) infoGambar();
+  if (n === 4) { bigMulai(); if (S.big) infoBig(); }
   // Hanya SATU cara yang dipakai: tab aktif. Batas/gambar di tab lain disimpan tapi tidak dipakai.
-  const lain = [n !== 1 && S.aoi && "Batas yang telah diunggah", n !== 2 && drawn.getLayers().length && "wilayah yang telah digambar"].filter(Boolean);
+  const lain = [n !== 1 && S.aoi && "Batas yang telah diunggah", n !== 2 && drawn.getLayers().length && "wilayah yang telah digambar", n !== 4 && S.big && "batas BIG yang telah diambil"].filter(Boolean);
   if (lain.length) $("e1").textContent = `ℹ ${lain.join(" dan ")} tidak digunakan pada pilihan ini. Data tersebut tetap tersimpan dan dapat digunakan kembali dengan memilih opsi semula.`;
   cekCakupan();
 }
@@ -305,6 +307,7 @@ async function cekCakupan() {
   S.cakup = {status: "proses"};
   const d = {citra};
   if (S.aoiMode === 1 && S.aoi) d.aoi = S.aoi.token;
+  if (S.aoiMode === 4 && S.big) d.aoi = S.big.token;
   if (S.aoiMode === 2 && drawn.getLayers().length) d.aoi_geojson = drawn.toGeoJSON();
   const ke = ++nCek;
   $("iCakup").className = "info"; $("iCakup").textContent = "Menghitung cakupan citra…";
@@ -351,6 +354,97 @@ $("fAoi").onchange = async e => {
   catch (err) { S.aoi = null; $("iAoi").textContent = ""; $("e1").textContent = err.message; }
 };
 
+// ---- 2b. Batas administrasi BIG (khusus Indonesia) ----
+// Provinsi -> kabupaten/kota (wajib) -> kecamatan -> desa (opsional). Batas diambil di server
+// (engine/batas_big.py), disimpan seperti berkas unggahan, lalu dipakai sebagai AoI biasa.
+const BIG = {prov: "", kab: new Set(), kec: new Set(), desa: new Set(), dKec: [], dDesa: [], siap: false, ke: 0};
+const bigApi = (tingkat, induk) => api(`/api/big/daftar?tingkat=${tingkat}&induk=${encodeURIComponent(JSON.stringify(induk || {}))}`);
+function bigCentang(el, items, kunci, label, terpilih, ubah) {
+  el.innerHTML = (items.length > 10 ? `<input class="bigCari" placeholder="Cari…">` : "") +
+    `<div class="bigIsi">${items.map(it => `<label class="bigOpsi"><input type="checkbox" value="${esc(kunci(it))}"${terpilih.has(kunci(it)) ? " checked" : ""}>${esc(label(it))}</label>`).join("")}</div>` +
+    `<div class="bigAksi"><a class="lk" data-semua>Pilih semua</a> · <a class="lk" data-kosong>Kosongkan</a> · <span>${items.length} pilihan</span></div>`;
+  const cari = el.querySelector(".bigCari");
+  if (cari) cari.oninput = () => { const q = cari.value.toLowerCase();
+    el.querySelectorAll("label.bigOpsi").forEach(l => l.hidden = !l.textContent.toLowerCase().includes(q)); };
+  el.querySelectorAll("input[type=checkbox]").forEach(c => c.onchange = () => { c.checked ? terpilih.add(c.value) : terpilih.delete(c.value); ubah(); });
+  el.querySelector("[data-semua]").onclick = () => { el.querySelectorAll("label.bigOpsi:not([hidden]) input").forEach(c => { c.checked = true; terpilih.add(c.value); }); ubah(); };
+  el.querySelector("[data-kosong]").onclick = () => { el.querySelectorAll("input[type=checkbox]").forEach(c => c.checked = false); terpilih.clear(); ubah(); };
+}
+function bigBatal() {                                   // pilihan berubah: batas lama tidak berlaku lagi
+  if (!S.big) return;
+  S.big = null;
+  if (S.aoiMode === 4) { if (lyAoi) { map.removeLayer(lyAoi); lyAoi = null; } $("iAoi").textContent = ""; cekCakupan(); }
+}
+function bigGalat(e) { $("e1").textContent = e.message; }
+async function bigMulai() {
+  if (BIG.siap) return;
+  BIG.siap = true; $("bigUlang").hidden = true; $("e1").textContent = "";
+  const t0 = Date.now(), tulis = () => $("bigProv").innerHTML = `<option value="">Memuat daftar provinsi… (${Math.round((Date.now() - t0) / 1000)} dtk)</option>`;
+  tulis(); const jam = setInterval(tulis, 1000);
+  try {
+    const d = await bigApi("provinsi");
+    $("bigProv").innerHTML = `<option value="">— pilih provinsi —</option>` + d.map(r => `<option>${esc(r.nama)}</option>`).join("");
+  } catch (e) { BIG.siap = false; $("bigProv").innerHTML = `<option value="">Daftar provinsi gagal dimuat</option>`; $("bigUlang").hidden = false; bigGalat(e); }
+  finally { clearInterval(jam); }
+}
+$("bigUlang").onclick = bigMulai;
+$("bigProv").onchange = async () => {
+  BIG.prov = $("bigProv").value; BIG.kab.clear(); BIG.kec.clear(); BIG.desa.clear(); bigBatal(); $("e1").textContent = "";
+  ["bigKabW", "bigKecW", "bigDesaW", "bigSatW"].forEach(i => $(i).hidden = true);
+  if (!BIG.prov) return;
+  const ke = ++BIG.ke;
+  $("bigKabW").hidden = false; $("bigKab").textContent = "Memuat…";
+  try { const d = await bigApi("kabkota", {provinsi: BIG.prov}); if (ke !== BIG.ke) return;
+    bigCentang($("bigKab"), d, r => r.nama, r => r.nama, BIG.kab, bigUbahKab); }
+  catch (e) { $("bigKab").textContent = ""; bigGalat(e); }
+};
+async function bigUbahKab() {
+  BIG.kec.clear(); BIG.desa.clear(); bigBatal(); $("e1").textContent = "";
+  $("bigKecW").hidden = $("bigDesaW").hidden = true; $("bigSatW").hidden = !BIG.kab.size;
+  if (!BIG.kab.size) return;
+  const ke = ++BIG.ke;
+  $("bigKecW").hidden = false; $("bigKec").textContent = "Memuat…";
+  try { const d = await bigApi("kecamatan", {provinsi: BIG.prov, kabkota: [...BIG.kab]}); if (ke !== BIG.ke) return;
+    BIG.dKec = d.filter(r => BIG.kab.has(r.kabkota));
+    const banyak = BIG.kab.size > 1;
+    bigCentang($("bigKec"), BIG.dKec, r => `${r.kabkota}|${r.nama}`, r => r.nama + (banyak ? ` (${r.kabkota})` : ""), BIG.kec, bigUbahKec); }
+  catch (e) { $("bigKec").textContent = ""; bigGalat(e); }
+}
+async function bigUbahKec() {
+  BIG.desa.clear(); bigBatal(); $("e1").textContent = "";
+  $("bigDesaW").hidden = !BIG.kec.size;
+  if (!BIG.kec.size) return;
+  const ke = ++BIG.ke;
+  $("bigDesa").textContent = "Memuat…";
+  const kec = BIG.dKec.filter(r => BIG.kec.has(`${r.kabkota}|${r.nama}`));
+  try { const d = await bigApi("desa", {provinsi: BIG.prov, kabkota: [...new Set(kec.map(r => r.kabkota))], kecamatan: [...new Set(kec.map(r => r.nama))]});
+    if (ke !== BIG.ke) return;
+    BIG.dDesa = d.filter(r => BIG.kec.has(`${r.kabkota}|${r.kecamatan}`));
+    bigCentang($("bigDesa"), BIG.dDesa, r => `${r.kabkota}|${r.kecamatan}|${r.nama}`, r => `${r.nama} (${r.kecamatan})`, BIG.desa, bigBatal); }
+  catch (e) { $("bigDesa").textContent = ""; bigGalat(e); }
+}
+$("bigSatuan").onchange = bigBatal;
+function infoBig() {
+  infoAoi(S.big.info);
+  const st = Object.entries(S.big.status_desa || {}).map(([k, v]) => `${v} ${k}`).join(", ");
+  $("iAoi").textContent += ` · ${S.big.n_desa} desa/kelurahan` + (st ? ` (status batas: ${st})` : "");
+}
+$("bBig").onclick = async () => {
+  const pecah = s => s.split("|");
+  const body = {provinsi: BIG.prov, kabkota: [...BIG.kab], satuan: $("bigSatuan").value,
+    kecamatan: [...BIG.kec].map(k => { const [kabkota, nama] = pecah(k); return {kabkota, nama}; }),
+    desa: [...BIG.desa].map(k => { const [kabkota, kecamatan, nama] = pecah(k); return {kabkota, kecamatan, nama}; })};
+  if (!body.provinsi || !body.kabkota.length) { $("e1").textContent = "Pilih provinsi dan sekurang-kurangnya satu kabupaten/kota."; return; }
+  $("e1").textContent = ""; $("iAoi").textContent = "Mengambil batas dari layanan BIG… (pengambilan pertama dapat memakan waktu beberapa menit)";
+  $("bBig").disabled = true;
+  try {
+    S.big = await api("/api/big/batas", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    if (S.aoiMode === 4) { infoBig(); cekCakupan(); }
+    if (!$("nama").value) $("nama").value = (body.kabkota.length <= 3 ? body.kabkota.join(", ") : body.provinsi);
+  } catch (e) { S.big = null; $("iAoi").textContent = ""; bigGalat(e); }
+  finally { $("bBig").disabled = false; }
+};
+
 // ---- 1. Sumber citra ----
 const sumber = () => document.querySelector("input[name=sumber]:checked").value;
 function terapkanSumber() {
@@ -364,14 +458,21 @@ function terapkanSumber() {
   $("tA2b").textContent = u ? "Hanya di dalam area yang digambar" : "Gambar di peta";
   $("tA2s").textContent = u ? "Gambar poligon atau persegi di peta; area akan dipotong sesuai cakupan citra." : "Gambar poligon atau persegi langsung di peta.";
   if (u && !S.baris.length) { tambahBaris(); terapkanTemplat(); }
+  terapkanSumberData();
   setAoiMode(u ? 3 : (S.aoiMode === 3 ? 1 : S.aoiMode));
 }
 document.querySelectorAll("input[name=sumber]").forEach(r => r.onchange = terapkanSumber);
 // Sumber data otomatis: Google Earth Engine (bawaan) atau sumber terbuka tanpa akun (Planetary Computer)
 const NAMA_SUMBER = {gee: "Google Earth Engine", terbuka: "sumber terbuka (Planetary Computer)"};
 function terapkanSumberData() {
-  const t = $("sumberData").value === "terbuka";
-  $("iSumberData").innerHTML = t
+  const t = $("sumberData").value === "terbuka", u = sumber() === "unggah";
+  // Citra milik pengguna: sumber ini hanya memasok DEM & acuan sampel latih (citra tetap milik pengguna)
+  $("lblSumberData").textContent = u ? "Sumber data pendukung (elevasi dan acuan sampel latih)" : "Sumber citra Sentinel-2 dan data pendukung";
+  $("iSumberData").innerHTML = u
+    ? "Citra Anda tetap menjadi citra yang diklasifikasi. Dari sumber ini hanya diambil data elevasi (Copernicus DEM) dan acuan pemilihan sampel latih ("
+      + (t ? "Esri Land Cover dan ESA WorldCover, tanpa akun" : "Dynamic World, memerlukan ID project Google Earth Engine")
+      + "), lalu diselaraskan dengan grid citra Anda." + (!t && S.geeProject === null ? " <b>ID project belum diatur di server ini.</b>" : "")
+    : t
     ? "Tanpa akun: Sentinel-2 L2A dengan penyaringan awan SCL, Copernicus DEM, serta Esri Land Cover dan ESA WorldCover sebagai acuan sampel latih (pengganti Dynamic World). Proses lebih lambat untuk wilayah luas, dan metodenya berbeda dari jalur Google Earth Engine, sehingga akurasi perlu diuji dengan poligon uji."
     : "Sentinel-2 L1C dengan penyaringan awan Cloud Score+, Copernicus DEM, dan Dynamic World sebagai acuan sampel latih. Metode ini yang telah diuji akurasinya. Memerlukan ID project Google Earth Engine di pengaturan.yaml."
       + (S.geeProject === null ? " <b>ID project belum diatur di server ini.</b>" : "");
@@ -620,6 +721,8 @@ function kumpulkan() {
   if (polSalah.length) throw new Error(`Langkah 3: berkas poligon digitasi tahun ${polSalah.join(", ")} belum sesuai; ganti atau hapus berkasnya.`);
   const gee = d.sumber_citra === "gee";
   if (S.aoiMode === 1) { if (!S.aoi && gee) throw new Error("Langkah 2: unggah berkas batas wilayah."); if (S.aoi) d.aoi = S.aoi.token; }
+  if (S.aoiMode === 4) { if (!S.big && gee) throw new Error("Langkah 2: pilih wilayah administrasi BIG, lalu klik Ambil batas.");
+    if (S.big) { d.aoi = S.big.token; d.aoi_desa = S.big.token_desa; } }
   if (S.aoiMode === 2) {
     const fs = drawn.toGeoJSON().features; if (!fs.length && gee) throw new Error("Langkah 2: gambar wilayah di peta.");
     fs.forEach((f, i) => f.properties = {wilayah: `Wilayah ${i + 1}`});
@@ -648,10 +751,11 @@ function rangkum() {
   const th = d ? (d.tahun || Object.keys(d.citra?.berkas || {})).join(", ") : "–";
   $("rangkum").innerHTML = [
     ["Wilayah", sumber() === "unggah"
-      ? "cakupan data citra" + (S.aoiMode === 1 && S.aoi ? `, dipotong menurut ${S.aoi.info.n} wilayah` : S.aoiMode === 2 && drawn.getLayers().length ? `, dipotong menurut ${drawn.getLayers().length} wilayah yang digambar` : "")
-      : S.aoiMode === 1 ? (S.aoi ? `${S.aoi.info.n} wilayah · ${ha(S.aoi.info.luas_ha)}` : "–") : `${drawn.getLayers().length} wilayah yang digambar`],
+      ? "cakupan data citra" + (S.aoiMode === 1 && S.aoi ? `, dipotong menurut ${S.aoi.info.n} wilayah` : S.aoiMode === 4 && S.big ? `, dipotong menurut ${S.big.info.n} wilayah (batas BIG)` : S.aoiMode === 2 && drawn.getLayers().length ? `, dipotong menurut ${drawn.getLayers().length} wilayah yang digambar` : "")
+      : S.aoiMode === 1 ? (S.aoi ? `${S.aoi.info.n} wilayah · ${ha(S.aoi.info.luas_ha)}` : "–")
+      : S.aoiMode === 4 ? (S.big ? `${S.big.info.n} wilayah · ${ha(S.big.info.luas_ha)} (batas BIG)` : "–") : `${drawn.getLayers().length} wilayah yang digambar`],
     ["Citra", sumber() === "gee" ? `Sentinel-2 otomatis (${NAMA_SUMBER[$("sumberData").value]})` : (S.templat[$("templat").value]?.nama || "citra unggahan (pengaturan manual)")],
-    ["Sumber data", NAMA_SUMBER[$("sumberData").value]],
+    [sumber() === "unggah" ? "Sumber data pendukung" : "Sumber data", NAMA_SUMBER[$("sumberData").value]],
     ["Tahun", th], ["LBS", sumberLbs() === "nasional" ? $("lbsNamaN").textContent : sumberLbs() === "unggah" ? (S.lbs ? "unggahan pengguna" : "belum diunggah") : "tidak digunakan"],
     ["Poligon digitasi", (() => { const t = Object.keys(polTerpakai()); return t.length ? `tahun ${t.join(", ")}` : "tidak ada"; })()],
     ["Metode", Object.keys(polTerpakai()).length ? "Gabungan (konsensus dan poligon latih)" : "Konsensus (akurasi tidak tersedia)"],
@@ -805,7 +909,6 @@ const LEGENDA = {
     <div class="hint">Peluang relatif dari model (${esc(NAMA_ALG[S.prSel.alg])}) untuk Vegetasi Tertutup dan Kelas 4 pada kondisi ${S.prData.proyeksi.tahun_awal}. Yang dipakai hanya urutannya, bukan nilai mutlaknya.</div>`],
   hambat: () => ["Penghambat", `<div class="it"><i class="sw" style="background:${WARNA_HAMBAT.mutlak}"></i>Penghambat mutlak (semua skenario)</div>` +
     (S.prData.proyeksi.ada_kp2b ? `<div class="it"><i class="sw" style="background:${WARNA_HAMBAT.kp2b}"></i>${LB()} (skenario LP2B dilindungi)</div>` : "") +
-    (S.prData.proyeksi.ada_lbs ? `<div class="it"><i class="sw" style="background:${WARNA_HAMBAT.lbs}"></i>LBS (skenario LBS dilindungi)</div>` : "") +
     `<div class="hint">Rincian luas pada tab Proyeksi, bagian Faktor dan penghambat.</div>`],
 };
 function daftarLapisan(d) {
@@ -952,7 +1055,7 @@ function pasangPilWc() {
 }
 function panelAkurasi(a, wc) {
   if (!a) { $("pA").innerHTML = `<div class="kosong">Akurasi terukur belum tersedia karena proyek ini tidak memiliki poligon uji. Unggah poligon digitasi manual (langkah 3) untuk mengukurnya.</div>`
-      + htmlKesesuaian(wc, false); pasangPilWc(); muatTitikUji(); return; }
+      + htmlKesesuaian(wc, false) + tautanTitikUji(); pasangPilWc(); muatTitikUji(); return; }
   const T = Object.keys(a);
   const gambar = t => {
     const x = a[t], R = x.ringkasan, M = x.matriks, mx = Math.max(...M.flat()) || 1;
@@ -971,12 +1074,16 @@ function panelAkurasi(a, wc) {
   };
   $("pA").innerHTML = `<div><b>Akurasi peta</b>${pilTahun(T, T[T.length - 1], gambar)}
     <span class="hint"> · bersifat indikatif karena poligon uji bukan sampel acak (tanpa koreksi luas)</span></div><div id="akrIsi" style="margin-top:10px"></div>`
-    + htmlKesesuaian(wc, true);
+    + htmlKesesuaian(wc, true) + tautanTitikUji();
   gambar(T[T.length - 1]); pasangPilWc(); muatTitikUji();
 }
 
-// Titik uji acak (akurasi resmi berbobot luas): dibuat di tab Akurasi, dilabeli, lalu dihitung di langkah 7 bagian B
+// Titik uji acak (akurasi resmi berbobot luas): langkah 7 bagian A -> dilabeli dari citra -> dihitung di bagian yang sama
 const TU = {info: null};
+function tautanTitikUji() {
+  return `<div class="hint" style="margin-top:16px">Ingin akurasi resmi berbobot luas? <a class="lk" style="color:var(--ac)" onclick="keTitikUji()">Buat titik uji acak di langkah 7 →</a></div>`;
+}
+function keTitikUji() { buka("c7"); const d = $("tuDet"); if (d) { d.open = true; d.scrollIntoView({behavior: "smooth", block: "start"}); } }
 async function muatTitikUji() {
   if (!S.proyek) return;
   const id = S.proyek.id;
@@ -984,13 +1091,12 @@ async function muatTitikUji() {
   if (S.proyek?.id === id) gambarTitikUji();
 }
 function gambarTitikUji() {
-  let box = $("tuBox");
-  if (!box) { box = document.createElement("div"); box.id = "tuBox"; $("pA").appendChild(box); }
-  const r = TU.info || {tahun: []}, H = r.hasil, A = H?.atur || {}, id = S.proyek.id;
+  const box = $("tuBox");
+  const r = TU.info || {tahun: []}, H = r.hasil, A = H?.atur || {}, id = S.proyek.id, buka_ = $("tuDet")?.open;
   const un = f => `<a href="/unduh/${id}/titik_uji_akurasi/${f}" download>${esc(f)}</a>`;
   const kecil = "width:90px;display:inline-block";
-  box.innerHTML = `<h5 style="margin-top:18px">Titik uji acak untuk akurasi resmi (berbobot luas)</h5>
-    <div class="hint" style="margin-top:0">Poligon uji cenderung digambar di lokasi yang mudah, sehingga akurasinya bersifat indikatif. Untuk angka resmi, buat titik acak per kelas peta, minta pelabel menentukan kelas sebenarnya dari citra resolusi tinggi tanpa melihat peta, lalu hitung akurasi berbobot luas (Olofsson dkk. 2014).</div>
+  box.innerHTML = `<details id="tuDet"${buka_ ? " open" : ""}><summary><b>A. Titik uji acak dari citra (tanpa ke lapangan)</b>${H ? ` <span class="hint">· ${fmt(H.n)} titik, peta ${H.atur.tahun}</span>` : ""}</summary>
+    <div class="hint" style="margin-top:4px"><span>Poligon uji cenderung digambar di lokasi yang mudah, sehingga akurasinya bersifat indikatif.</span> <span>Untuk angka resmi, buat titik acak per kelas peta, minta pelabel menentukan kelas sebenarnya dari citra resolusi tinggi tanpa melihat peta, lalu hitung akurasi berbobot luas (Olofsson dkk. 2014).</span></div>
     <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-top:6px">
       <div><label>Peta</label><select id="tuT" style="${kecil}">${r.tahun.map(t => `<option${t === (A.tahun || r.tahun[r.tahun.length - 1]) ? " selected" : ""}>${t}</option>`).join("")}</select></div>
       <div><label>Titik per kelas</label><input id="tuN" type="number" min="1" max="1000" value="${A.titik_per_kelas || 50}" style="${kecil}"></div>
@@ -1004,14 +1110,36 @@ function gambarTitikUji() {
       <ol class="hint" style="margin-top:8px">
         <li><b>Untuk pelabel</b> (tanpa kelas peta): ${un("titik_uji.kml")} (buka di Google Earth Pro) dan ${un("isian_pelabel.xlsx")}. Pelabel mengisi kolom <code>kelas_acuan</code> (1–4, 0 = tidak dapat ditentukan).</li>
         <li><b>Untuk analis saja</b>: ${un("kunci_titik_uji.xlsx")} (kelas peta dan bobot luas; jangan dibagikan ke pelabel).</li>
-        <li>Setelah dilabeli, buka langkah 7 bagian B: unggah isian yang sudah diisi sebagai <i>Hasil verifikasi lapangan</i>, unggah <code>kunci_titik_uji.xlsx</code> sebagai <i>Titik desain</i> (jarak padanan 5 m), pilih peta ${H.atur.tahun}, proyeksi "(tidak diuji)", lalu Hitung verifikasi. Titik desain lapangan yang lama akan diganti; unggah lagi bila diperlukan.</li></ol>` : ""}`;
+        <li>Setelah dilabeli, unggah isian yang sudah diisi di bawah ini lalu klik Hitung akurasi. Kunci titik uji dipakai otomatis sebagai bobot luas.</li></ol>
+      <label>Isian pelabel yang sudah diisi (.xlsx)</label><input type="file" id="fTU" accept=".xlsx,.xls,.csv">
+      <button id="bTUHitung" style="margin-top:8px">Hitung akurasi</button>
+      <div class="hint">Hasil tampil di tab Verifikasi lapangan dan menggantikan hasil hitungan sebelumnya (termasuk hasil verifikasi lapangan); berkas lapangan dapat diunggah lagi di bagian C bila diperlukan.</div>
+      <div id="tuHMsg" class="hint"></div>` : ""}</details>`;
   $("bTU").onclick = buatTitikUji;
+  if ($("bTUHitung")) $("bTUHitung").onclick = hitungTitikUji;
 }
 async function buatTitikUji() {
   const body = {tahun: +$("tuT").value, titik_per_kelas: +$("tuN").value, jarak_min_m: +$("tuJ").value, acak: +$("tuA").value};
   $("tuMsg").textContent = "Mengundi titik…"; $("bTU").disabled = true;
   try { TU.info = await api(`/api/proyek/${S.proyek.id}/titik_uji`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}); gambarTitikUji(); }
   catch (e) { $("tuMsg").textContent = e.message; $("bTU").disabled = false; }
+}
+
+async function hitungTitikUji() {
+  const f = $("fTU").files[0];
+  if (!f) return ($("tuHMsg").textContent = "Pilih berkas isian pelabel terlebih dahulu.");
+  $("bTUHitung").disabled = true;
+  try {
+    const up = await unggahFile(f, p => $("tuHMsg").textContent = `Mengunggah… ${p}%`, "lapangan");
+    $("tuHMsg").textContent = "Menghitung…";
+    const r = await api(`/api/proyek/${S.proyek.id}/titik_uji/hitung`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({tabel: up.token})});
+    VA.info = r; VA.hasil = {...r.hasil, peta_kunci: `klasifikasi_${TU.info.hasil.atur.tahun}`, proyeksi_kunci: "", posisi: "desain", batas_m: 5};
+    VA.berkas = {};
+    for (const [k, v] of Object.entries(r.berkas || {})) VA.berkas[k] = {tetap: true, nama: v.nama, info: v.info};
+    formValidasi(); panelValidasi(); bukaTab("pV"); tampilTitikValidasi(true);
+    $("tuHMsg").textContent = `Selesai: ${fmt(r.hasil.n_dipakai)} titik dihitung. Lihat tab Verifikasi lapangan.`;
+  } catch (e) { $("tuHMsg").textContent = e.message; }
+  $("bTUHitung").disabled = false;
 }
 
 function panelLuas(s) {
@@ -1218,8 +1346,7 @@ function ringkasProy() {
   if (!S.prForm) return;
   const F = S.prForm, A = F.aturan, rtrw = !!F.rtrw, rbi = !!F.rbi;
   const hambat = ["badan air", "lereng ≥ 40%"].concat(rbi ? ["sempadan pantai dan sungai"] : [], rtrw && A.lindung.size ? ["kawasan lindung RTRW"] : []);
-  const sk = ["BAU"].concat(F.lp2b ? ["LP2B dilindungi (LP2B unggahan)"] : rtrw && A.kp2b.size ? ["LP2B dilindungi (KP2B RTRW)"] : [],
-    S.proyek?.lbs ? ["LBS dilindungi"] : []);
+  const sk = ["BAU"].concat(F.lp2b ? ["LP2B dilindungi (LP2B unggahan)"] : rtrw && A.kp2b.size ? ["LP2B dilindungi (KP2B RTRW)"] : []);
   $("prRingkas").innerHTML = [
     ["Periode kalibrasi", `${$("prT0").value} → ${$("prT1").value}`],
     ["Tahun proyeksi", (tahunProy() || ["–"]).join(", ")],
@@ -1228,7 +1355,8 @@ function ringkasProy() {
     ["Skenario", sk.join(", ")],
     ["Penentu lokasi", "Regresi logistik" + ($("prAnn").checked ? " dan ANN (pembanding)" : "")],
     ["Koreksi luas", $("prFk").value ? `laju Markov peta × ${fmt(+$("prFk").value, 3)}` : "tanpa koreksi (laju dari peta apa adanya)"],
-    ["Rekap per desa", rbi ? "ya, apabila RBI memuat batas desa" : "tidak (RBI tidak diunggah)"],
+    ["Rekap per desa", rbi ? "ya, apabila RBI memuat batas desa" + (S.proyek?.batas_desa_big ? " (bila tidak, batas desa BIG)" : "")
+      : S.proyek?.batas_desa_big ? "ya, dari batas desa BIG (langkah 2)" : "tidak (RBI tidak diunggah)"],
   ].map(([a, b]) => `<div><span>${a}</span><span>${esc(b)}</span></div>`).join("") +
     (rtrw && !Object.values(A).some(s => s.size) ? `<div class="err">Belum ada nilai RTRW yang ditandai, sehingga RTRW tidak berpengaruh.</div>` : "");
 }
@@ -1480,7 +1608,7 @@ function formValidasi() {
       k === "desain" && b[k].info?.tebakan?.luas_sel && b[k].info?.tebakan?.sel ? " · bobot dihitung per sel" : ""}
       <button class="ghost kecil" data-vhapus="${k}" title="Hapus">✕</button></div>` : ""}
     <input type="file" data-vunggah="${k}" accept="${accept}"><div class="hint" id="vPct_${k}"></div>`;
-  let h = blokDesain() + `<h4 class="sub-judul" style="margin-top:16px">B. Olah hasil verifikasi lapangan</h4>` + slot("tabel", "Hasil verifikasi lapangan", "GeoJSON ekspor aplikasi lapangan (misalnya SIPETIK), Excel, atau CSV. Satu baris atau titik = satu lokasi, dengan kelas 1–4 dan koordinat.", ".geojson,.json,.xlsx,.xls,.csv,.gpkg");
+  let h = blokDesain() + `<h4 class="sub-judul" style="margin-top:16px">C. Hitung akurasi dari hasil verifikasi lapangan</h4>` + slot("tabel", "Hasil verifikasi lapangan", "GeoJSON ekspor aplikasi lapangan (misalnya SIPETIK), Excel, atau CSV. Satu baris atau titik = satu lokasi, dengan kelas 1–4 dan koordinat.", ".geojson,.json,.xlsx,.xls,.csv,.gpkg");
   if (t) {
     const tb = t.tebakan, kl = lama.kolom || {}, K = t.kolom, ambil = k => kl[k] && K.includes(kl[k]) ? kl[k] : tb[k];
     h += `${t.lembar.length > 1 ? `<label>Lembar</label><select id="vSheet">${t.lembar.map(s => `<option${s === t.sheet ? " selected" : ""}>${esc(s)}</option>`).join("")}</select>` : ""}
@@ -1521,8 +1649,8 @@ function blokDesain() {
   const D = VA.info?.desain_titik || {}, H = D.hasil, A = H?.atur || {}, o = VA.info?.opsi || {proyeksi: []}, id = S.proyek.id;
   const prDef = A.proyeksi || o.proyeksi.filter(x => x.algoritma === "logistik" && x.skenario === "BAU").sort((a, b) => a.tahun - b.tahun)[0]?.kunci || "";
   const unduh = f => `<a href="/unduh/${id}/validasi_lapangan/desain_titik/${f}" download>${esc(f)}</a>`;
-  let h = `<details id="vdBox"${H ? "" : " open"}><summary><b>A. Buat titik verifikasi lapangan</b>${H ? ` <span class="hint">· ${fmt(H.n_utama)} utama + ${fmt(H.n_cadangan)} cadangan</span>` : ""}</summary>
-    <div class="hint" style="margin-top:4px">Titik diundi acak per strata (terbangun tetap, diprediksi jadi terbangun, sawah LBS, Kelas 4 bukan LBS, vegetasi tertutup) di setiap wilayah. Jumlah titik per strata sama; bobot luas tiap titik dicatat di kunci desain dan otomatis dipakai saat hasil lapangan diolah (bagian B).</div>
+  let h = `<details id="vdBox"${H ? "" : " open"}><summary><b>B. Buat titik verifikasi lapangan</b>${H ? ` <span class="hint">· ${fmt(H.n_utama)} utama + ${fmt(H.n_cadangan)} cadangan</span>` : ""}</summary>
+    <div class="hint" style="margin-top:4px">Titik diundi acak per strata (terbangun tetap, diprediksi jadi terbangun, sawah LBS, Kelas 4 bukan LBS, vegetasi tertutup) di setiap wilayah. Jumlah titik per strata sama; bobot luas tiap titik dicatat di kunci desain dan otomatis dipakai saat hasil lapangan diolah (bagian C).</div>
     <label>Pembagian titik antarstrata</label><select id="vdB">
       <option value="akar_luas"${(A.pembagian || "akar_luas") === "akar_luas" ? " selected" : ""}>Sebanding akar luas strata (disarankan)</option>
       <option value="sama"${A.pembagian === "sama" ? " selected" : ""}>Sama rata tiap strata</option></select>
