@@ -268,6 +268,38 @@ async function pantauUnduh() {
 }
 
 $("dl").onclick = bukaUnduh;
+
+// ---- Unduh laporan (PDF / Excel) ----
+function bukaLapor() {
+  if (!S.proyek) return;
+  const adaProy = !$("tabProy").hidden;
+  for (const id of ["lapProy", "lapLengkap"]) {
+    $(id).classList.toggle("mati", !adaProy); $(id).querySelector("input").disabled = !adaProy;
+  }
+  if (!adaProy) document.querySelector("input[name=lapBag][value=klasifikasi]").checked = true;
+  $("lapCatat").hidden = adaProy; $("lapStatus").textContent = ""; $("lapMulai").disabled = false;
+  $("lapor").classList.add("show");
+}
+async function mulaiLapor() {
+  const bag = document.querySelector("input[name=lapBag]:checked").value, fmt = document.querySelector("input[name=lapFmt]:checked").value;
+  $("lapMulai").disabled = true;
+  $("lapStatus").textContent = "Menyusun laporan… biasanya 5–20 detik.";
+  try {
+    const r = await fetch(`/api/proyek/${S.proyek.id}/laporan?bagian=${bag}&format=${fmt}&bahasa=${window.BAHASA || "id"}`);
+    if (!r.ok) { const j = await r.json().catch(() => null); throw new Error(j?.galat || r.statusText); }
+    const blob = await r.blob();
+    const nama = (r.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/)?.[1] || `laporan.${fmt}`;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = nama; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    $("lapStatus").textContent = `Laporan siap: ${nama} (${ukuran(blob.size)}). Salinannya juga tersimpan di folder output/laporan proyek.`;
+  } catch (e) { $("lapStatus").innerHTML = `<span class="err">✕ ${esc(e.message)}</span>`; }
+  $("lapMulai").disabled = false;
+}
+$("dlLap").onclick = bukaLapor;
+$("lapMulai").onclick = mulaiLapor;
+$("lapTutup").onclick = () => $("lapor").classList.remove("show");
+$("lapor").onclick = e => { if (e.target.id === "lapor") $("lapor").classList.remove("show"); };
 $("udMulai").onclick = mulaiUnduh;
 $("udTutup").onclick = () => $("unduh").classList.remove("show");
 $("unduh").onclick = e => { if (e.target.id === "unduh") $("unduh").classList.remove("show"); };

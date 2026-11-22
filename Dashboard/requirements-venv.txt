@@ -17,3 +17,5 @@ joblib==1.6.0
 pyyaml==6.0.3
 pillow==12.3.0
 openpyxl==3.1.5
+matplotlib==3.11.1
+reportlab==5.0.0

@@ -29,6 +29,8 @@ API (JSON kecuali tile & unduh):
     GET  /tile/<id>/<lapisan>/<z>/<x>/<y>.png
     GET  /unduh/<id>/hasil.zip | /unduh/<id>/<path di output>
     GET  /api/proyek/<id>/berkas             berkas proyek yang bisa diunduh, per kelompok (+ ukuran)
+    GET  /api/proyek/<id>/laporan?bagian=klasifikasi|proyeksi|lengkap&format=pdf|xlsx&bahasa=id|en
+                                             laporan hasil (tabel + penjelasan + peta), disimpan juga di output/laporan/
     POST /api/proyek/<id>/zip                {berkas:[path..], nama} -> susun zip di latar -> {job, progres}
     GET  /api/zip/<job>                      progres penyusunan zip + perkiraan sisa waktu
     GET  /unduh/zip/<job>                    unduh zip yang sudah siap (dialirkan, Content-Length)
@@ -48,7 +50,7 @@ DASAR = Path(__file__).resolve().parent
 sys.path.insert(0, str(DASAR / "engine"))
 import yaml
 from proyek import Proyek, baca_batas, zona_utm, rapikan_bujur
-import hasil, unggah, proyeksi, validasi, batas_big
+import hasil, unggah, proyeksi, validasi, batas_big, laporan
 from proyek import BATAS_MAKS_HA
 
 ATUR = {"folder_proyek": "proyek", "gee_project": None, "host": "127.0.0.1", "port": 8765, "demo_proyek": None,
@@ -824,6 +826,14 @@ class Penangan(BaseHTTPRequestHandler):
             return self._kirim(hasil.kesesuaian(p))
         if aksi == "aoi":
             return self._kirim(aoi_geojson(p))
+        if aksi == "laporan":                    # laporan PDF/Excel dari berkas hasil (engine/laporan.py)
+            if not any((p.output / "1_hasil").glob("klasifikasi_*.tif")):
+                return self._galat("Belum ada hasil klasifikasi untuk dilaporkan.")
+            fmt = q.get("format", "pdf")
+            f = laporan.buat(p, q.get("bagian", "lengkap"), fmt, "en" if q.get("bahasa") == "en" else "id")
+            tipe = ("application/pdf" if fmt == "pdf" else
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+            return self._kirim(f.read_bytes(), tipe, extra={"Content-Disposition": f'attachment; filename="{f.name}"'})
         if aksi == "berkas":
             return self._kirim(daftar_berkas(p))
         if aksi == "proyeksi":

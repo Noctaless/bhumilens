@@ -660,6 +660,19 @@
     ["Berkas tersedia selama 3 jam.", "The file is kept for 3 hours."],
     ["Setiap tahap memakai hasil tahap sebelumnya sebagai kondisi awal, dengan laju perubahan {0}–{1}.", "Each step starts from the previous step's result, using the {0}–{1} change rate."],
     ["Makin jauh tahunnya, makin besar ketidakpastiannya.", "The further ahead, the greater the uncertainty."],
+    // ---- unduh laporan PDF/Excel (2026-11-18) ----
+    ["Unduh laporan…", "Download report…"], ["Unduh laporan", "Download report"], ["Isi laporan", "Report contents"], ["Format", "Format"],
+    ["Laporan disusun otomatis dari hasil proyek: tabel luas, matriks perubahan, peta, confusion matrix, Overall Accuracy, Kappa, Producer's dan User's Accuracy, hasil proyeksi, serta validasi model, lengkap dengan penjelasan cara membacanya. Bahasa laporan mengikuti bahasa tampilan.",
+     "The report is generated automatically from the project results: area tables, change matrix, maps, confusion matrix, Overall Accuracy, Kappa, Producer's and User's Accuracy, projection results and model validation, each with an explanation of how to read it. The report language follows the display language."],
+    ["Klasifikasi", "Classification"], ["Luas, perubahan, peta, dan akurasi.", "Area, change, maps and accuracy."],
+    ["Skenario, alih fungsi, rekap wilayah, dan validasi model.", "Scenarios, conversion, regional summary and model validation."],
+    ["Lengkap", "Complete"], ["Klasifikasi dan proyeksi dalam satu laporan.", "Classification and projection in one report."],
+    ["Proyeksi belum dijalankan pada proyek ini, sehingga hanya laporan klasifikasi yang tersedia.", "The projection has not been run for this project, so only the classification report is available."],
+    ["Siap dibaca dan dicetak; tabel panjang dipotong.", "Ready to read and print; long tables are truncated."],
+    ["Satu sheet per tabel, angka dapat diolah lagi.", "One sheet per table; numbers can be processed further."],
+    ["Menyusun laporan… biasanya 5–20 detik.", "Building the report… usually 5–20 seconds."],
+    ["Laporan siap: {0} ({1}). Salinannya juga tersimpan di folder output/laporan proyek.", "Report ready: {0} ({1}). A copy is also saved in the project's output/laporan folder."],
+    ["Belum ada hasil klasifikasi untuk dilaporkan.", "There are no classification results to report yet."],
   ];
   // label kelas bernomor/panah (legenda, tabel) -> entri persis, bukan pola umum
   const NAMA_KELAS = [["Badan Air", "Water Body"], ["Lahan Terbangun", "Built-up Land"], ["Vegetasi Tertutup", "Closed Vegetation"], ["Sawah & Vegetasi/Lahan Terbuka", "Paddy & Open Vegetation/Land"]];

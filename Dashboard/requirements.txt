@@ -1,5 +1,5 @@
 # Pustaka Python dashboard BhumiLens (versi yang diuji, Python 3.12 bawaan QGIS 4.2.2).
-# GDAL, geopandas, pyproj, shapely, pandas, scipy, matplotlib diambil dari QGIS.
+# GDAL, geopandas, pyproj, shapely, pandas, scipy, matplotlib, reportlab, openpyxl diambil dari QGIS.
 # Pasang ke folder .pylib:  python -m pip install --target .pylib --no-deps -r requirements.txt
 earthengine-api==1.7.47
 google-api-python-client==2.201.0

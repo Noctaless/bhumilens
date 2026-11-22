@@ -30,6 +30,11 @@ tidak disalin). Proyeksi lahan terbangun memakai `engine/proyeksi.py`: metode sa
    perkiraan waktu = pengemasan + unduhan (kecepatan jaringan diukur saat jendela dibuka). Zip disusun di
    latar (`%LOCALAPPDATA%\BPN_Dashboard\zip\`, dihapus setelah 3 jam; GeoTIFF disimpan tanpa kompresi ulang)
    dengan progres, lalu diunduh browser.
+   **Unduh laporan…**: laporan PDF (siap baca/cetak) atau Excel (satu sheet per tabel) berisi Klasifikasi,
+   Proyeksi, atau Lengkap: luas, matriks perubahan, peta, confusion matrix, OA/Kappa/PA/UA, cross validation,
+   uji titik/verifikasi lapangan, proyeksi per skenario & wilayah, validasi model (FoM, AUC), faktor pendorong,
+   laju Markov, penghambat, masing-masing dengan penjelasan cara membaca; bahasa mengikuti tampilan (ID/EN);
+   salinan di `output/laporan/` (`engine/laporan.py`).
 6. **Proyeksi** (proyek dengan ≥ 2 tahun peta): periode kalibrasi, jumlah langkah, ANN pembanding
    (opsional), RBI & RTRW (opsional, dengan pemetaan nilai RTRW → lindung/KP2B/perkotaan). Hasil:
    lapisan peta (proyeksi per tahun, terbangun baru, kesesuaian, penghambat) + tab Proyeksi
@@ -99,6 +104,7 @@ ID project GEE diatur di `pengaturan.yaml`.
 | `engine/gee_unduh.py` | unduh citra/DEM/DW dari GEE (setara `Klasifikasi/gee/01–03.js`, terverifikasi identik) |
 | `engine/klasifikasi.py` | adaptor: menjalankan `Klasifikasi/src` 01c → 02 → 03 → 06 dengan path proyek |
 | `engine/hasil.py` | baca luas/akurasi, pemeriksaan otomatis (QC), tile peta |
+| `engine/laporan.py` | laporan PDF (reportlab) & Excel (openpyxl) dari berkas hasil; `jalankan.bat engine\laporan.py <proyek> [klasifikasi\|proyeksi\|lengkap] [pdf\|xlsx] [id\|en]` |
 | `engine/proyeksi.py` | proyeksi lahan terbangun: faktor → penghambat → model + uji blok → proyeksi skenario; pembaca RBI (zip gdb/shp, folder, gpkg) & RTRW |
 | `engine/unggah.py` | menyiapkan AoI, LBS, poligon digitasi (bagi latih/uji), citra unggahan (templat band, grid, reproyeksi) |
 | `proyek/<nama>_<tanggal>/` | satu folder per proyek: `data/` (unduhan GEE), `output/` (hasil), `unggahan/` |

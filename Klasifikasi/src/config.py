@@ -213,7 +213,8 @@ TITIK_UJI = DATA / "sampel" / "titik_uji_terlabel.gpkg"     # hasil labeling (fi
 # di dalam kotak citra tidak ikut; titik di laut pasti "benar" dan menggelembungkan akurasi).
 # Dibuat dengan tools/buat_batas_aoi.py dari RBI. Bila file tidak ada, seluruh citra dipakai.
 # env BATAS_AOI = batas lain (mis. data/batas/batas_sarbagita_big2026.gpkg = batas BIG Juni 2026, untuk kalibrasi ulang).
-BATAS_AOI = Path(os.environ.get("BATAS_AOI", DATA / "batas" / "batas_sarbagita.gpkg"))
+# 2026-11-19: bawaan = batas BIG 2026 (resmi pasca-kalibrasi); RBI lama = env BATAS_AOI=data/batas/batas_sarbagita.gpkg
+BATAS_AOI = Path(os.environ.get("BATAS_AOI", DATA / "batas" / "batas_sarbagita_big2026.gpkg"))
 POTONG_AOI = True                # True = peta & confidence di 1_hasil dipotong ke BATAS_AOI (luar = NoData)
 
 

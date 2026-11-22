@@ -217,6 +217,19 @@ ul.polcek { margin: 8px 0 6px; padding-left: 18px; font-size: 12px; }
 ul.polcek li { margin: 2px 0; } ul.polcek li.peringatan { color: var(--ac2); } ul.polcek li.info { color: var(--mut); }
 ol.langkah-pol { padding-left: 18px; margin: 6px 0; } ol.langkah-pol li { margin: 3px 0; } ol.langkah-pol a { color: var(--ac); }
 
+/* Jendela unduh laporan */
+#lapor { position: fixed; inset: 0; background: rgba(5,10,15,.7); z-index: 2000; display: none; align-items: center; justify-content: center; padding: 16px; }
+#lapor.show { display: flex; }
+#lapor .box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; width: min(560px, 100%); max-height: 88vh; overflow: auto; padding: 20px 22px; }
+#lapor h2 { margin: 0 0 6px; font-size: 18px; } #lapor h4 { margin: 12px 0 4px; }
+.lap-pilih { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.lap-pilih label { display: flex; gap: 8px; align-items: flex-start; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--panel2); cursor: pointer; }
+.lap-pilih label:has(input:checked) { border-color: var(--ac); }
+.lap-pilih label.mati { opacity: .45; cursor: not-allowed; }
+.lap-pilih input { width: auto; margin: 2px 0 0; flex: none; accent-color: var(--ac); }
+.lap-pilih b { display: block; font-size: 13px; } .lap-pilih small { color: var(--mut); font-size: 12px; }
+#lapStatus { margin-top: 10px; min-height: 18px; }
+
 /* Jendela unduh berkas pilihan */
 #unduh { position: fixed; inset: 0; background: rgba(5,10,15,.7); z-index: 2000; display: none; align-items: center; justify-content: center; padding: 16px; }
 #unduh.show { display: flex; }

@@ -231,7 +231,7 @@
     <nav><button class="on" data-p="pK">Ringkasan</button><button data-p="pA">Akurasi</button><button data-p="pL">Luas</button>
       <button data-p="pP">Perubahan</button><button data-p="pQ">Pemeriksaan mutu</button>
       <button data-p="pR" id="tabProy" hidden>Proyeksi</button><button data-p="pV" id="tabVal" hidden>Verifikasi lapangan</button><div class="sp"></div>
-      <button id="dl" class="btn">Unduh berkas…</button><button class="ghost kecil" id="bLipat" title="Ciutkan panel">▾</button></nav>
+      <button id="dlLap" class="btn ghost">Unduh laporan…</button><button id="dl" class="btn">Unduh berkas…</button><button class="ghost kecil" id="bLipat" title="Ciutkan panel">▾</button></nav>
     <div class="pane" id="pK"></div><div class="pane" id="pA" hidden></div><div class="pane" id="pL" hidden></div>
     <div class="pane" id="pP" hidden></div><div class="pane" id="pQ" hidden></div><div class="pane" id="pR" hidden></div><div class="pane" id="pV" hidden></div>
   </div>
@@ -276,6 +276,25 @@
   <div id="udTotal" class="ud-total"></div>
   <div id="udProg" hidden><div class="ud-bar"><i id="udBar"></i></div><div id="udTeks" class="hint"></div></div>
   <div class="ud-aksi"><button class="ghost" id="udTutup">Tutup</button><button id="udMulai">Siapkan unduhan</button></div>
+</div></div>
+
+<div id="lapor"><div class="box">
+  <h2>Unduh laporan</h2>
+  <p class="hint" style="margin-top:0">Laporan disusun otomatis dari hasil proyek: tabel luas, matriks perubahan, peta, confusion matrix, Overall Accuracy, Kappa, Producer's dan User's Accuracy, hasil proyeksi, serta validasi model, lengkap dengan penjelasan cara membacanya. Bahasa laporan mengikuti bahasa tampilan.</p>
+  <h4>Isi laporan</h4>
+  <div class="lap-pilih">
+    <label><input type="radio" name="lapBag" value="klasifikasi" checked><span><b>Klasifikasi</b><small>Luas, perubahan, peta, dan akurasi.</small></span></label>
+    <label id="lapProy"><input type="radio" name="lapBag" value="proyeksi"><span><b>Proyeksi</b><small>Skenario, alih fungsi, rekap wilayah, dan validasi model.</small></span></label>
+    <label id="lapLengkap"><input type="radio" name="lapBag" value="lengkap"><span><b>Lengkap</b><small>Klasifikasi dan proyeksi dalam satu laporan.</small></span></label>
+  </div>
+  <div class="hint" id="lapCatat" hidden>Proyeksi belum dijalankan pada proyek ini, sehingga hanya laporan klasifikasi yang tersedia.</div>
+  <h4>Format</h4>
+  <div class="lap-pilih">
+    <label><input type="radio" name="lapFmt" value="pdf" checked><span><b>PDF</b><small>Siap dibaca dan dicetak; tabel panjang dipotong.</small></span></label>
+    <label><input type="radio" name="lapFmt" value="xlsx"><span><b>Excel</b><small>Satu sheet per tabel, angka dapat diolah lagi.</small></span></label>
+  </div>
+  <div id="lapStatus" class="hint"></div>
+  <div class="ud-aksi"><button class="ghost" id="lapTutup">Tutup</button><button id="lapMulai">Unduh laporan</button></div>
 </div></div>
 
 <div id="tooltip" class="tooltip" hidden></div>
