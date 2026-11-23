@@ -347,7 +347,7 @@ def _validasi_berkas(p):
     """Berkas validasi lapangan tersimpan di proyek: {tabel, foto, desain, peta} -> path atau None."""
     d = p.folder / "unggahan" / "validasi"
     cari = lambda dasar: next((f for f in sorted(d.glob(dasar + ".*")) if _berkas_unggahan(f)), None) if d.exists() else None
-    return {k: cari(k) for k in ("tabel", "foto", "desain", "peta")}
+    return {k: cari(k) for k in ("tabel", "foto", "desain", "peta", "proyeksi", "awal")}
 
 
 def info_validasi(p):
@@ -356,7 +356,7 @@ def info_validasi(p):
     for k, f in b.items():
         if f:
             try:
-                info = (validasi.periksa_foto(f) if k == "foto" else validasi.periksa_peta(f) if k == "peta" else validasi.periksa(f))
+                info = (validasi.periksa_foto(f) if k == "foto" else validasi.periksa_peta(f) if k in ("peta", "proyeksi", "awal") else validasi.periksa(f))
             except Exception:                                       # noqa: BLE001
                 info = None
             ada[k] = {"nama": (json.loads((f.parent / "nama.json").read_text(encoding="utf-8")).get(k) if (f.parent / "nama.json").exists() else None) or f.name,
@@ -373,7 +373,7 @@ def jalankan_validasi(p, d):
     nama = json.loads(nama_f.read_text(encoding="utf-8")) if nama_f.exists() else {}
     lama = _validasi_berkas(p)
     pakai = {}
-    for k, kunci in (("tabel", "tabel"), ("foto", "foto"), ("desain", "desain"), ("peta", "peta_tif")):
+    for k, kunci in (("tabel", "tabel"), ("foto", "foto"), ("desain", "desain"), ("peta", "peta_tif"), ("proyeksi", "proyeksi_tif"), ("awal", "awal_tif")):
         v = d.get(kunci)
         if v == "tetap":
             pakai[k] = lama[k]
@@ -389,9 +389,12 @@ def jalankan_validasi(p, d):
     if not pakai["tabel"]:
         raise ValueError("Unggah tabel/GeoJSON hasil validasi lapangan terlebih dahulu.")
     nama_f.write_text(json.dumps(nama, ensure_ascii=False), encoding="utf-8")
-    atur = {k: d.get(k) for k in ("sheet", "kolom", "tanggal_mulai", "desain_sheet", "desain_kolom", "posisi", "batas_m", "peta", "proyeksi")}
+    atur = {k: d.get(k) for k in ("sheet", "kolom", "tanggal_mulai", "desain_sheet", "desain_kolom", "posisi", "batas_m", "peta", "proyeksi",
+                                "proyeksi_tahun", "awal_tahun")}
     atur["nama_berkas"], atur["nama_peta"] = nama.get("tabel"), nama.get("peta")
-    hasil_v = validasi.jalankan(p, pakai["tabel"], atur, f_peta=pakai["peta"], f_foto=pakai["foto"], f_desain=pakai["desain"])
+    atur["nama_proyeksi"], atur["nama_awal"] = nama.get("proyeksi"), nama.get("awal")
+    hasil_v = validasi.jalankan(p, pakai["tabel"], atur, f_peta=pakai["peta"], f_foto=pakai["foto"], f_desain=pakai["desain"],
+                               f_proyeksi=pakai["proyeksi"], f_awal=pakai["awal"])
     return {**info_validasi(p), "hasil": hasil_v}
 
 

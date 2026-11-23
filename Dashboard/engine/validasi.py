@@ -35,6 +35,7 @@ POLA = {   # tebakan kolom: pola nama (huruf kecil), urut prioritas
     "kode": [r"^kode_titik$", r"^no_urut$", r"^kode", r"^id$", r"^no_titik$", r"^no", r"nama"],
     "bobot": [r"^bobot", r"weight", r"^w$"],
     "tanggal": [r"^pdate$", r"^tanggal", r"date", r"waktu"],
+    "bangunan_lama": [r"^bangunan_lama$", r"^sebelum_20\d\d$", r"bangunan.*lama"],
     # kolom titik desain untuk bobot per sel (seperti 02_olah_hasil_survei.py)
     "luas_sel": [r"^luas_sel"],
     "sel": [r"^sel$", r"^kode_sel$", r"^sel_id$"],
@@ -48,6 +49,11 @@ def _ya_tidak(v):
     """Penanda 'dihitung': kosong/ya/1/true = ikut; tidak/0/false = keluar."""
     s = str(v).strip().lower()
     return s not in ("tidak", "no", "0", "false", "n", "t")
+
+
+def _ya(v):
+    """Penanda 'bangunan lama': hanya ya/1/true = ya; kosong = tidak."""
+    return str(v).strip().lower() in ("ya", "yes", "y", "1", "1.0", "true")
 LINTANG_G, BUJUR_G = "lintang (dari geometri)", "bujur (dari geometri)"
 FOTO = (".jpg", ".jpeg", ".png")
 
@@ -124,13 +130,18 @@ def periksa_foto(f):
 
 
 def indeks_foto(f, kode):
-    """kode rekaman -> daftar nama foto di zip. Foto dicocokkan bila salah satu angka di namanya = kode."""
+    """kode rekaman -> daftar nama foto di zip. Foto dicocokkan bila nama berkas diawali kode utuh
+    (mis. TBN-045_1.jpg untuk kode TBN-045), atau bila salah satu angka di namanya = kode."""
     import zipfile
     kode = {str(k).strip(): k for k in kode}
     out = {}
     with zipfile.ZipFile(f) as z:
         for x in z.namelist():
             if not x.lower().endswith(FOTO):
+                continue
+            awal = re.match(r"(.+?)(?:_\d+)?$", Path(x).stem).group(1)
+            if awal in kode and not awal.isdigit():
+                out.setdefault(kode[awal], []).append(x)
                 continue
             for a in re.findall(r"\d+", Path(x).stem):
                 if a in kode or str(int(a)) in kode:
@@ -230,8 +241,12 @@ def _akurasi(acuan, peta, w):
             "matriks_pct": (100 * P).round(2).tolist()}
 
 
-def _proyeksi(lap, awal, pr, w):
+def _proyeksi(lap, awal, pr, w, lama=None):
+    """lama: penanda bangunan lama (Terbangun di lapangan tetapi sudah ada sebelum tahun awal, terlewat peta awal) ->
+    kesalahan peta awal, bukan proyeksi, sehingga tidak dinilai (seperti 02_olah_hasil_survei.py)."""
     m = (awal > 0) & (awal != 2) & (pr > 0)
+    if lama is not None:
+        m &= ~lama
     nyata, tebak, ww = lap[m] == 2, pr[m] == 2, w[m]
     hasil = np.select([nyata & tebak, nyata & ~tebak, ~nyata & tebak], ["benar berubah", "terlewat", "salah prediksi"], "benar tetap")
     s = {k: float(ww[hasil == k].sum()) for k in ("benar berubah", "terlewat", "salah prediksi", "benar tetap")}
@@ -244,9 +259,10 @@ def _proyeksi(lap, awal, pr, w):
 
 
 # ------------------------------------------------------------------ jalankan
-def jalankan(p, f_tabel, atur, f_peta=None, f_foto=None, f_desain=None):
-    """atur: {sheet, kolom: {kelas, lintang, bujur, kode?, bobot?, tanggal?}, tanggal_mulai?, peta: kunci | "unggah" | None,
-    proyeksi: kunci | None, desain_kolom: {kode, lintang, bujur, bobot?}, posisi: "desain" | "rekaman", batas_m}."""
+def jalankan(p, f_tabel, atur, f_peta=None, f_foto=None, f_desain=None, f_proyeksi=None, f_awal=None):
+    """atur: {sheet, kolom: {kelas, lintang, bujur, kode?, bobot?, tanggal?, bangunan_lama?}, tanggal_mulai?, peta: kunci | "unggah" | None,
+    proyeksi: kunci | "unggah" | None (unggah = f_proyeksi + f_awal peta awalnya, tahun di atur proyeksi_tahun/awal_tahun),
+    desain_kolom: {kode, lintang, bujur, bobot?}, posisi: "desain" | "rekaman", batas_m}."""
     d, _, sheet = _baca(f_tabel, atur.get("sheet"))
     k = atur.get("kolom") or {}
     for wajib in ("kelas", "lintang", "bujur"):
@@ -335,12 +351,15 @@ def jalankan(p, f_tabel, atur, f_peta=None, f_foto=None, f_desain=None):
     lap = d._kelas.astype(int).values
     lon, lat, w = d._lon.values, d._lat.values, d._w.astype(float).values
     kode = d._kode.values
+    kol_lama = k.get("bangunan_lama") if k.get("bangunan_lama") in d.columns else None
+    lama = d[kol_lama].map(_ya).values.astype(bool) if kol_lama else None
 
     out = {"waktu": datetime.now().isoformat(timespec="seconds"), "berkas": atur.get("nama_berkas") or Path(f_tabel).name, "sheet": sheet,
            "kolom": k, "berbobot": bool(bobot), "bobot_kolom": bobot, "n_baris": n_awal, "n_dipakai": int(len(d)),
            "catatan": catatan, "desain": bool(f_desain), "foto": bool(f_foto),
            "peta_kunci": atur.get("peta") or "", "proyeksi_kunci": atur.get("proyeksi") or "", "tanggal_mulai": atur.get("tanggal_mulai"),
-           "posisi": atur.get("posisi") or "desain", "batas_m": atur.get("batas_m"), "desain_sheet": atur.get("desain_sheet")}
+           "posisi": atur.get("posisi") or "desain", "batas_m": atur.get("batas_m"), "desain_sheet": atur.get("desain_sheet"),
+           "proyeksi_tahun": atur.get("proyeksi_tahun"), "awal_tahun": atur.get("awal_tahun")}
     titik = pd.DataFrame({"kode": kode, "kode_desain": d._desain.values, "jarak_desain_m": d._jarak.round(1).values,
                           "lintang": lat, "bujur": lon, "lintang_rekaman": d._lat_rek.values, "bujur_rekaman": d._lon_rek.values,
                           "lapangan": lap, "bobot": w})
@@ -372,18 +391,37 @@ def jalankan(p, f_tabel, atur, f_peta=None, f_foto=None, f_desain=None):
     # b) validasi proyeksi
     kp = atur.get("proyeksi")
     if kp:
-        o = opsi(p)
-        x = next((r for r in o["proyeksi"] if r["kunci"] == kp), None)
-        if not x:
-            raise ValueError("Pilihan proyeksi tidak dikenal.")
-        awal_th = o["tahun_awal_proyeksi"]
-        awal = _sampel(p.output / "1_hasil" / f"klasifikasi_{awal_th}.tif", lon, lat)
-        pr = _sampel(proyeksi.folder_keluaran(p) / "1_hasil" / f"{kp}.tif", lon, lat)
-        m, hasil, r = _proyeksi(lap, awal, pr, w)
+        if kp == "unggah":
+            if not (f_proyeksi and f_awal):
+                raise ValueError("Unggah peta proyeksi dan peta awal proyeksinya (GeoTIFF kelas 1–4).")
+            th = lambda v: int(v) if str(v or "").strip().isdigit() else None
+            awal_th = th(atur.get("awal_tahun"))
+            tanpa_ext = lambda s: re.sub(r"\.tiff?$", "", str(s), flags=re.I)
+            x = {"kunci": "unggah", "algoritma": "unggah", "skenario": tanpa_ext(atur.get("nama_proyeksi") or Path(f_proyeksi).name),
+                 "tahun": th(atur.get("proyeksi_tahun")), "unggah": True, "nama_awal": tanpa_ext(atur.get("nama_awal") or Path(f_awal).name)}
+            f_aw, f_pr = Path(f_awal), Path(f_proyeksi)
+        else:
+            o = opsi(p)
+            x = next((r for r in o["proyeksi"] if r["kunci"] == kp), None)
+            if not x:
+                raise ValueError("Pilihan proyeksi tidak dikenal.")
+            awal_th = o["tahun_awal_proyeksi"]
+            f_aw, f_pr = p.output / "1_hasil" / f"klasifikasi_{awal_th}.tif", proyeksi.folder_keluaran(p) / "1_hasil" / f"{kp}.tif"
+        awal = _sampel(f_aw, lon, lat)
+        pr = _sampel(f_pr, lon, lat)
+        lama_ok = (lama & (lap == 2) & (awal > 0) & (awal != 2)) if lama is not None else None
+        m, hasil, r = _proyeksi(lap, awal, pr, w, lama_ok)
+        if lama_ok is not None:
+            r["n_bangunan_lama"] = int(lama_ok.sum())
+            r["bangunan_lama_ha"] = float(w[lama_ok].sum())
+            out["catatan"].append(f"{int(lama_ok.sum())} titik bangunan lama (kolom {kol_lama}: Terbangun di lapangan, sudah ada sebelum "
+                                  f"{awal_th or 'tahun awal'} tetapi terlewat peta awal) tidak dinilai dalam validasi proyeksi.")
         out["proyeksi"] = {**x, "tahun_awal": awal_th, **r}
         titik["awal"] = awal
         titik["proyeksi"] = pr
-        titik["hasil_proyeksi"] = np.where(pr > 0, "sudah terbangun (tidak dinilai)", "")
+        titik["hasil_proyeksi"] = np.where(awal == 2, "sudah terbangun (tidak dinilai)", "")
+        if lama_ok is not None:
+            titik.loc[lama_ok, "hasil_proyeksi"] = "bangunan lama (tidak dinilai)"
         titik.loc[m, "hasil_proyeksi"] = hasil
     if not pk and not kp:
         raise ValueError("Pilih peta dan/atau proyeksi yang akan diuji.")
@@ -411,8 +449,11 @@ def jalankan(p, f_tabel, atur, f_peta=None, f_foto=None, f_desain=None):
             pd.DataFrame(a["matriks_n"], index=[f"Lapangan: {x}" for x in nm], columns=[f"Peta: {x}" for x in nm]).to_excel(xw, sheet_name="Confusion_Matrix")
         if "proyeksi" in out:
             r = out["proyeksi"]
-            info += [("Proyeksi diuji", f"{r['algoritma']} {r['skenario']} {r['tahun']} (dari peta {r['tahun_awal']})"),
+            info += [("Proyeksi diuji", f"proyeksi unggahan {r['skenario']} (peta awal {r['nama_awal']})" if r.get("unggah")
+                      else f"{r['algoritma']} {r['skenario']} {r['tahun']} (dari peta {r['tahun_awal']})"),
                      ("FoM", r["FoM"]), ("Presisi", r["presisi"]), ("Kelengkapan", r["kelengkapan"])]
+            if "n_bangunan_lama" in r:
+                info += [("Bangunan lama (tidak dinilai)", f"{r['n_bangunan_lama']} titik")]
             pd.DataFrame([{"Hasil": h, "Jumlah titik": r["jumlah"][h], "Bobot": r["bobot"][h]} for h in r["jumlah"]]
                          ).to_excel(xw, sheet_name="Validasi_proyeksi", index=False)
         pd.DataFrame(info + [("Catatan", c) for c in out["catatan"]], columns=["Butir", "Nilai"]).to_excel(xw, sheet_name="Ringkasan", index=False)

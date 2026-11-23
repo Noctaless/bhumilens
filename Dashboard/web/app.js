@@ -1612,7 +1612,7 @@ function isiFaktorProy(D) {
 // Langkah 7: Verifikasi lapangan (tabel/GeoJSON ekspor aplikasi lapangan + foto + titik desain opsional)
 // -----------------------------------------------------------------------------
 const VA = {berkas: {}, info: null, hasil: null, ly: null};
-const HASIL_PR = {"benar berubah": "#2ec4a6", "terlewat": "#f2c14e", "salah prediksi": "#ef6f6c", "benar tetap": "#9aa4b2"};
+const HASIL_PR = {"benar berubah": "#2ec4a6", "terlewat": "#f2c14e", "salah prediksi": "#ef6f6c", "benar tetap": "#9aa4b2", "bangunan lama (tidak dinilai)": "#8e6cc9"};
 
 async function muatValidasi(id) {
   const r = await api(`/api/proyek/${id}/validasi`);
@@ -1636,7 +1636,7 @@ function formValidasi() {
   const o = VA.info?.opsi || {peta: [], proyeksi: []}, b = VA.berkas, t = b.tabel?.info;
   const lama = VA.hasil || {};
   const slot = (k, judul, ket, accept) => `<label>${judul}</label><div class="hint" style="margin-top:0">${ket}</div>
-    ${b[k] ? `<div class="info">✓ ${esc(b[k].nama)}${k === "foto" ? ` · ${fmt(b[k].info?.n_foto)} foto` : k === "peta" ? "" : b[k].info ? ` · ${fmt(b[k].info.n_baris)} baris` : ""}${
+    ${b[k] ? `<div class="info">✓ ${esc(b[k].nama)}${k === "foto" ? ` · ${fmt(b[k].info?.n_foto)} foto` : ["peta", "proyeksi", "awal"].includes(k) ? "" : b[k].info ? ` · ${fmt(b[k].info.n_baris)} baris` : ""}${
       k === "desain" && b[k].info?.tebakan?.luas_sel && b[k].info?.tebakan?.sel ? " · bobot dihitung per sel" : ""}
       <button class="ghost kecil" data-vhapus="${k}" title="Hapus">✕</button></div>` : ""}
     <input type="file" data-vunggah="${k}" accept="${accept}"><div class="hint" id="vPct_${k}"></div>`;
@@ -1650,6 +1650,8 @@ function formValidasi() {
         <div><label>Bujur</label>${pilihKolom("vLon", K, ambil("bujur"))}</div></div>
       <div class="row"><div><label>Bobot (opsional)</label>${pilihKolom("vBobot", K, ambil("bobot"), "tanpa bobot")}</div>
         <div><label>Tanggal (opsional)</label>${pilihKolom("vTgl", K, ambil("tanggal"), "tidak ada")}</div></div>
+      <div class="row"><div><label>Bangunan lama (opsional)</label>${pilihKolom("vLama", K, ambil("bangunan_lama"), "tidak ada")}</div><div></div></div>
+      <div class="hint">Bangunan lama = titik Terbangun di lapangan yang ternyata sudah ada sebelum tahun awal proyeksi (hasil cek citra), tetapi terlewat peta awal. Isi kolom: ya/1 untuk bangunan lama. Titik ini tidak dinilai dalam validasi proyeksi karena kesalahannya ada pada peta awal, bukan pada proyeksi.</div>
       <label>Abaikan rekaman sebelum tanggal (opsional)</label><input type="date" id="vTglMulai" value="${esc(lama.tanggal_mulai || "")}">
       <div class="hint">${fmt(t.n_berkelas)} dari ${fmt(t.n_baris)} baris berisi kelas 1–4. Kelas berupa teks seperti "3 - Vegetasi Tertutup" dibaca otomatis.</div>`;
   }
@@ -1664,8 +1666,15 @@ function formValidasi() {
     <div id="vPetaUnggah" ${pPeta === "unggah" ? "" : "hidden"}>${slot("peta", "Peta klasifikasi unggahan", "GeoTIFF band 1 = kelas 1–4, misalnya peta tahun yang sama dengan kegiatan lapangan.", ".tif,.tiff")}</div>`;
   const prDef = lama.proyeksi_kunci ?? (o.proyeksi.find(x => x.algoritma === "logistik" && x.skenario === "BAU")?.kunci || "");
   h += `<label>Proyeksi yang diuji</label><select id="vProy"><option value="">(tidak diuji)</option>${o.proyeksi.map(x =>
-      `<option value="${x.kunci}"${x.kunci === prDef ? " selected" : ""}>${esc(`${NAMA_SK[x.skenario] || x.skenario} ${x.tahun} · ${NAMA_ALG[x.algoritma] || x.algoritma}`)}</option>`).join("")}</select>
-    ${o.tahun_awal_proyeksi ? `<div class="hint">Perubahan dinilai terhadap peta ${o.tahun_awal_proyeksi} (awal proyeksi): titik yang belum terbangun pada ${o.tahun_awal_proyeksi} dan Terbangun di lapangan = berubah nyata.</div>` : ""}`;
+      `<option value="${x.kunci}"${x.kunci === prDef ? " selected" : ""}>${esc(`${NAMA_SK[x.skenario] || x.skenario} ${x.tahun} · ${NAMA_ALG[x.algoritma] || x.algoritma}`)}</option>`).join("")}
+      <option value="unggah"${prDef === "unggah" ? " selected" : ""}>Unggah proyeksi lain (GeoTIFF)…</option></select>
+    <div id="vProyHint" class="hint" ${prDef === "unggah" ? "hidden" : ""}>${o.tahun_awal_proyeksi ? `Perubahan dinilai terhadap peta ${o.tahun_awal_proyeksi} (awal proyeksi): titik yang belum terbangun pada ${o.tahun_awal_proyeksi} dan Terbangun di lapangan = berubah nyata.` : ""}</div>
+    <div id="vProyUnggah" ${prDef === "unggah" ? "" : "hidden"}>
+      <div class="hint">Untuk menguji proyeksi yang dibuat di luar dashboard (misalnya proyeksi resmi). Kedua peta berupa GeoTIFF band 1 = kelas 1–4.</div>
+      ${slot("proyeksi", "Peta proyeksi", "Peta hasil proyeksi untuk tahun kegiatan lapangan.", ".tif,.tiff")}
+      ${slot("awal", "Peta awal proyeksi", "Peta klasifikasi tahun awal yang menjadi titik tolak proyeksi; titik yang belum terbangun di peta ini yang dinilai.", ".tif,.tiff")}
+      <div class="row"><div><label>Tahun peta awal</label><input id="vAwalTh" type="number" min="1980" max="2100" value="${esc(lama.awal_tahun || "")}"></div>
+        <div><label>Tahun proyeksi</label><input id="vProyTh" type="number" min="1980" max="2100" value="${esc(lama.proyeksi_tahun || "")}"></div></div></div>`;
   $("vaForm").innerHTML = h;
   $("bDesain").onclick = buatDesain;
   $("vdB").onchange = () => { $("vdRowAkar").hidden = $("vdB").value === "sama"; $("vdRowSama").hidden = $("vdB").value !== "sama"; };
@@ -1673,6 +1682,7 @@ function formValidasi() {
   document.querySelectorAll("[data-vunggah]").forEach(i => i.onchange = () => unggahValidasi(i));
   document.querySelectorAll("[data-vhapus]").forEach(x => x.onclick = () => { delete VA.berkas[x.dataset.vhapus]; formValidasi(); });
   $("vPeta").onchange = () => { $("vPetaUnggah").hidden = $("vPeta").value !== "unggah"; };
+  $("vProy").onchange = () => { const u = $("vProy").value === "unggah"; $("vProyUnggah").hidden = !u; $("vProyHint").hidden = u; };
 }
 
 // A. Buat titik verifikasi lapangan (acak berstrata) -> berkas tim + titik desain proyek
@@ -1742,11 +1752,12 @@ async function unggahValidasi(inp) {
   if (!f) return;
   $("e7").textContent = "";
   try {
-    const r = await unggahFile(f, p => $(`vPct_${k}`).textContent = `Mengunggah ${p}%…`, {tabel: "lapangan", desain: "desain", foto: "foto", peta: "peta_uji"}[k]);
+    const r = await unggahFile(f, p => $(`vPct_${k}`).textContent = `Mengunggah ${p}%…`, {tabel: "lapangan", desain: "desain", foto: "foto", peta: "peta_uji", proyeksi: "peta_uji", awal: "peta_uji"}[k]);
     VA.berkas[k] = {token: r.token, nama: r.nama, info: r.info};
-    const pilihPeta = $("vPeta")?.value;
+    const pilihPeta = $("vPeta")?.value, pilihProy = $("vProy")?.value, thA = $("vAwalTh")?.value, thP = $("vProyTh")?.value;
     formValidasi();
     if (pilihPeta) $("vPeta").value = pilihPeta, $("vPetaUnggah").hidden = pilihPeta !== "unggah";
+    if (pilihProy != null) { $("vProy").value = pilihProy; $("vProy").onchange(); $("vAwalTh").value = thA || ""; $("vProyTh").value = thP || ""; }
   } catch (e) { $("e7").textContent = e.message; $(`vPct_${k}`).textContent = ""; }
 }
 
@@ -1756,16 +1767,20 @@ $("bVal").onclick = async () => {
   if (!b.tabel) return ($("e7").textContent = "Unggah hasil verifikasi lapangan terlebih dahulu.");
   const peta = $("vPeta").value;
   if (peta === "unggah" && !b.peta) return ($("e7").textContent = "Unggah peta yang akan diuji, atau pilih peta proyek.");
+  const proy = $("vProy").value;
+  if (proy === "unggah" && !(b.proyeksi && b.awal)) return ($("e7").textContent = "Unggah peta proyeksi dan peta awal proyeksinya, atau pilih proyeksi proyek.");
   const body = {tabel: ref("tabel"), foto: ref("foto"), desain: ref("desain"), peta_tif: peta === "unggah" ? ref("peta") : null,
+    proyeksi_tif: proy === "unggah" ? ref("proyeksi") : null, awal_tif: proy === "unggah" ? ref("awal") : null,
+    proyeksi_tahun: proy === "unggah" ? $("vProyTh").value || null : null, awal_tahun: proy === "unggah" ? $("vAwalTh").value || null : null,
     sheet: $("vSheet")?.value, kolom: {kelas: $("vKelas").value, lintang: $("vLat").value, bujur: $("vLon").value,
-      kode: $("vKode").value || null, bobot: $("vBobot").value || null, tanggal: $("vTgl").value || null},
+      kode: $("vKode").value || null, bobot: $("vBobot").value || null, tanggal: $("vTgl").value || null, bangunan_lama: $("vLama").value || null},
     tanggal_mulai: $("vTglMulai").value || null, desain_sheet: $("vDSheet")?.value, posisi: $("vPosisi")?.value || "desain",
-    batas_m: +($("vBatas")?.value || 100), peta: peta || null, proyeksi: $("vProy").value || null};
+    batas_m: +($("vBatas")?.value || 100), peta: peta || null, proyeksi: proy || null};
   $("e7").textContent = ""; $("vaMsg").textContent = "Menghitung…"; $("bVal").disabled = true;
   try {
     const r = await api(`/api/proyek/${S.proyek.id}/validasi`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
     VA.info = r; VA.hasil = {...r.hasil, peta_kunci: peta, proyeksi_kunci: body.proyeksi, tanggal_mulai: body.tanggal_mulai,
-      posisi: body.posisi, batas_m: body.batas_m, desain_sheet: body.desain_sheet};
+      posisi: body.posisi, batas_m: body.batas_m, desain_sheet: body.desain_sheet, proyeksi_tahun: body.proyeksi_tahun, awal_tahun: body.awal_tahun};
     VA.berkas = {};
     for (const [k, v] of Object.entries(r.berkas || {})) VA.berkas[k] = {tetap: true, nama: v.nama, info: v.info};
     formValidasi(); panelValidasi(); bukaTab("pV"); tampilTitikValidasi(true);
@@ -1826,13 +1841,14 @@ function panelValidasi() {
   }
   if (P) {
     const J = P.jumlah, W = P.bobot, sat = H.berbobot ? " (bobot)" : "";
-    h += `<h5 style="margin-top:14px">b) Validasi proyeksi ${esc(NAMA_SK[P.skenario] || P.skenario)} ${P.tahun} (${esc(NAMA_ALG[P.algoritma] || P.algoritma)}) dari peta ${P.tahun_awal}</h5>
+    const thAwal = P.tahun_awal || "awal";
+    h += `<h5 style="margin-top:14px">b) Validasi proyeksi ${P.unggah ? `unggahan (${esc(P.skenario)}${P.tahun ? `, ${P.tahun}` : ""})` : `${esc(NAMA_SK[P.skenario] || P.skenario)} ${P.tahun} (${esc(NAMA_ALG[P.algoritma] || P.algoritma)})`} dari peta ${thAwal}</h5>
       <div class="kpis"><div class="kpi"><div class="l">Figure of Merit</div><b>${f3(P.FoM)}</b><div class="d">benar ÷ (benar + terlewat + salah prediksi)</div></div>
       <div class="kpi"><div class="l">Presisi</div><b>${f3(P.presisi)}</b><div class="d">prediksi berubah yang benar</div></div>
       <div class="kpi"><div class="l">Kelengkapan</div><b>${f3(P.kelengkapan)}</b><div class="d">perubahan nyata yang tertebak</div></div></div>
       <table style="max-width:560px"><tr><th>Hasil</th><th>Titik</th>${H.berbobot ? "<th>Bobot</th>" : ""}</tr>${Object.keys(J).map(k =>
         `<tr><td><i class="sw" style="background:${HASIL_PR[k]}"></i> ${esc(k)}</td><td>${fmt(J[k])}</td>${H.berbobot ? `<td>${fmt(W[k], 1)}</td>` : ""}</tr>`).join("")}</table>
-      <div class="hint">Dinilai pada ${fmt(P.n_titik)} titik yang belum terbangun pada peta ${P.tahun_awal}. Berubah nyata = Terbangun di lapangan; berubah menurut proyeksi = Terbangun pada peta proyeksi${sat}.</div>`;
+      <div class="hint">Dinilai pada ${fmt(P.n_titik)} titik yang belum terbangun pada peta ${thAwal}${P.n_bangunan_lama ? `, tidak termasuk ${fmt(P.n_bangunan_lama)} titik bangunan lama` : ""}. Berubah nyata = Terbangun di lapangan; berubah menurut proyeksi = Terbangun pada peta proyeksi${sat}.</div>`;
   }
   if (H.catatan?.length) h += `<ul class="hint">${H.catatan.map(c => `<li>${esc(c)}</li>`).join("")}</ul>`;
   $("pV").innerHTML = h;
