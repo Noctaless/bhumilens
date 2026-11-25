@@ -1,5 +1,5 @@
 {
- "dibuat": "2026-11-18",
+ "dibuat": "2026-11-25",
  "video": [
   {
    "id": "01_mengenal",
@@ -73,8 +73,8 @@
     "en": "Pick years, draw the study area on the map, then run the classification."
    },
    "durasi": {
-    "id": 85.2,
-    "en": 83.6
+    "id": 102.5,
+    "en": 101.3
    },
    "bab": {
     "id": [
@@ -83,41 +83,41 @@
       "teks": "Langkah 1: Sumber citra"
      },
      {
-      "t": 24.5,
+      "t": 42.6,
       "teks": "Langkah 2: Menggambar wilayah"
      },
      {
-      "t": 49.8,
+      "t": 67.2,
       "teks": "Langkah 3: Data pendukung"
      },
      {
-      "t": 62.4,
+      "t": 79.7,
       "teks": "Langkah 4: Jalankan"
      },
      {
-      "t": 71,
+      "t": 88.3,
       "teks": "Setelah proses selesai"
      }
     ],
     "en": [
      {
-      "t": 0,
+      "t": 0.1,
       "teks": "Step 1: Imagery source"
      },
      {
-      "t": 21.4,
+      "t": 39.7,
       "teks": "Step 2: Drawing the area"
      },
      {
-      "t": 47.3,
+      "t": 65,
       "teks": "Step 3: Supporting data"
      },
      {
-      "t": 60.5,
+      "t": 78.2,
       "teks": "Step 4: Run"
      },
      {
-      "t": 69,
+      "t": 86.8,
       "teks": "When processing finishes"
      }
     ]
@@ -171,13 +171,13 @@
     "en": "Upload a GeoTIFF per year, check the band order, then choose the extent: whole image, boundary, or a drawn area."
    },
    "durasi": {
-    "id": 78.1,
-    "en": 74.2
+    "id": 104.7,
+    "en": 99.7
    },
    "bab": {
     "id": [
      {
-      "t": 0,
+      "t": 0.1,
       "teks": "Memilih citra sendiri"
      },
      {
@@ -189,15 +189,15 @@
       "teks": "Jenis citra dan band"
      },
      {
-      "t": 39.3,
+      "t": 65.7,
       "teks": "Wilayah: seluruh cakupan citra"
      },
      {
-      "t": 45.5,
+      "t": 72,
       "teks": "Wilayah: potong dengan batas"
      },
      {
-      "t": 59.2,
+      "t": 85.7,
       "teks": "Wilayah: gambar area"
      }
     ],
@@ -207,23 +207,23 @@
       "teks": "Using your own imagery"
      },
      {
-      "t": 4.4,
+      "t": 4.5,
       "teks": "Uploading imagery per year"
      },
      {
-      "t": 20.3,
+      "t": 20.4,
       "teks": "Image type and bands"
      },
      {
-      "t": 36.9,
+      "t": 62.4,
       "teks": "Area: the full image extent"
      },
      {
-      "t": 43.2,
+      "t": 68.7,
       "teks": "Area: clip to a boundary"
      },
      {
-      "t": 56,
+      "t": 81.5,
       "teks": "Area: draw an area"
      }
     ]
@@ -260,7 +260,7 @@
     ],
     "en": [
      {
-      "t": 0,
+      "t": 0.1,
       "teks": "Digitised polygons"
      },
      {

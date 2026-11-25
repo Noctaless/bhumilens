@@ -1,49 +1,61 @@
 WEBVTT
 
 1
-00:00:00.021 --> 00:00:03.711
+00:00:00.041 --> 00:00:03.735
 Untuk membuat proyek baru, isi nama proyek terlebih dahulu.
 
 2
-00:00:03.711 --> 00:00:11.851
-Pilih Sentinel-2 otomatis dari Google Earth Engine. Citra diambil sendiri oleh sistem, sehingga Anda tidak perlu mengunggah citra.
+00:00:03.735 --> 00:00:11.305
+Pilih Citra satelit otomatis (Sentinel-2). Citra diambil sendiri oleh sistem, sehingga Anda tidak perlu menyiapkan citra.
 
 3
-00:00:11.851 --> 00:00:18.990
-Pilih tahun yang akan diklasifikasi. Dua tahun atau lebih diperlukan untuk melihat perubahan dan membuat proyeksi.
+00:00:11.305 --> 00:00:17.631
+Cukup tentukan sampai tahun berapa proyeksi dibuat dan jarak antartahunnya. Jarak 5 tahun disarankan.
 
 4
-00:00:18.990 --> 00:00:28.003
-Sumber data otomatis: Google Earth Engine (direkomendasikan, perlu ID project) atau sumber terbuka tanpa akun dari Microsoft Planetary Computer.
+00:00:17.631 --> 00:00:26.015
+Sistem menghitung sendiri tahun citra yang diunduh. Untuk proyeksi 2031 dengan jarak 5 tahun, citra yang diambil adalah 2021 dan 2026.
 
 5
-00:00:28.003 --> 00:00:35.017
-Wilayah kajian dapat diunggah, dipilih dari batas administrasi BIG, atau digambar. Di sini pilih Gambar di peta.
+00:00:26.015 --> 00:00:31.582
+Catatan di bawahnya menjelaskan dengan bahasa sederhana mengapa jarak 5 tahun disarankan.
 
 6
-00:00:35.017 --> 00:00:44.010
-Klik ikon poligon di kiri atas peta, lalu klik sudut-sudut wilayah satu per satu.
+00:00:31.582 --> 00:00:36.401
+Bila ingin memilih tahun citra sendiri, buka Pengaturan lanjutan di bawahnya.
 
 7
-00:00:44.010 --> 00:00:49.837
-Klik titik pertama untuk menutup poligon. Setiap bentuk yang digambar menjadi satu wilayah.
+00:00:36.401 --> 00:00:44.787
+Tempat mengambil citra: Google Earth Engine (disarankan, perlu akun) atau sumber terbuka tanpa akun dari Microsoft Planetary Computer.
 
 8
-00:00:49.837 --> 00:00:57.410
-LBS Nasional 2024 dipakai otomatis sebagai acuan kelas sawah. Anda juga dapat mengunggah LBS lain atau tidak memakai LBS.
+00:00:44.787 --> 00:00:51.797
+Wilayah kajian dapat diunggah, dipilih dari batas administrasi BIG, atau digambar. Di sini pilih Gambar di peta.
 
 9
-00:00:57.410 --> 00:01:02.390
-Poligon digitasi bersifat opsional; caranya dijelaskan pada video tersendiri.
+00:00:51.797 --> 00:01:01.295
+Klik ikon poligon di kiri atas peta, lalu klik sudut-sudut wilayah satu per satu.
 
 10
-00:01:02.390 --> 00:01:05.396
-Periksa ringkasan proyek sebelum dijalankan.
+00:01:01.295 --> 00:01:07.204
+Klik titik pertama untuk menutup poligon. Setiap bentuk yang digambar menjadi satu wilayah.
 
 11
-00:01:05.396 --> 00:01:15.338
-Klik Buat proyek dan jalankan. Citra diunduh dari Google Earth Engine lalu diklasifikasi; lamanya beberapa menit sampai puluhan menit, tergantung luas wilayah.
+00:01:07.204 --> 00:01:14.771
+LBS Nasional 2024 dipakai otomatis sebagai acuan kelas sawah. Anda juga dapat mengunggah LBS lain atau tidak memakai LBS.
 
 12
-00:01:15.338 --> 00:01:25.177
+00:01:14.771 --> 00:01:19.733
+Poligon digitasi bersifat opsional; caranya dijelaskan pada video tersendiri.
+
+13
+00:01:19.733 --> 00:01:22.748
+Periksa ringkasan proyek sebelum dijalankan.
+
+14
+00:01:22.748 --> 00:01:32.687
+Klik Buat proyek dan jalankan. Citra diunduh dari Google Earth Engine lalu diklasifikasi; lamanya beberapa menit sampai puluhan menit, tergantung luas wilayah.
+
+15
+00:01:32.687 --> 00:01:42.525
 Kemajuan tampil pada bilah proses. Setelah selesai, setiap tahap ditandai ✓ dan hasilnya langsung tampil di peta. Contoh: proyek Karawang.

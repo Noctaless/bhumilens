@@ -267,26 +267,100 @@ def siapkan_poligon_uji(p, sumber):
 # "lain" dan diabaikan. Band yang tidak ada (mis. NIR pada foto udara RGB) membuat fitur/saringan
 # terkait otomatis tidak dipakai.
 # =============================================================================
+# kelompok = tombol "jenis citra" di dashboard (bahasa awam); ket = penjelasan singkat untuk tombol itu.
+L = "lain"
 TEMPLAT = {
-    "s2_gee":  {"nama": "Sentinel-2 (ekspor GEE, 6 band B2-B3-B4-B8-B11-B12, x10000)",
+    "s2_gee":  {"nama": "Sentinel-2 (ekspor GEE, 6 band B2-B3-B4-B8-B11-B12, x10000)", "kelompok": "sentinel",
+                "ket": "6 band: biru, hijau, merah, inframerah dekat, dua inframerah gelombang pendek",
                 "band": ["blue", "green", "red", "nir", "swir1", "swir2"], "skala": 1e-4, "offset": 0.0},
-    "s2_10m":  {"nama": "Sentinel-2 4 band 10 m (B2-B3-B4-B8, x10000)",
+    "s2_10m":  {"nama": "Sentinel-2 4 band 10 m (B2-B3-B4-B8, x10000)", "kelompok": "sentinel",
+                "ket": "4 band: biru, hijau, merah, inframerah dekat",
                 "band": ["blue", "green", "red", "nir"], "skala": 1e-4, "offset": 0.0},
-    "landsat": {"nama": "Landsat 8/9 Collection 2 Level-2 (SR_B2..SR_B7)",
+    "s2_semua": {"nama": "Sentinel-2 semua band (B1-B12, 12 band, x10000)", "kelompok": "sentinel",
+                 "ket": "12 band lengkap (B1 sampai B12, termasuk B8A)",
+                 "band": [L, "blue", "green", "red", L, L, L, "nir", L, L, "swir1", "swir2"], "skala": 1e-4, "offset": 0.0},
+    "landsat": {"nama": "Landsat 8/9 Collection 2 Level-2 (SR_B2..SR_B7)", "kelompok": "landsat89",
+                "ket": "6 band SR_B2 sampai SR_B7",
                 "band": ["blue", "green", "red", "nir", "swir1", "swir2"], "skala": 2.75e-5, "offset": -0.2},
-    "planet":  {"nama": "PlanetScope 4 band SR (B-G-R-NIR, x10000)",
+    "landsat7b": {"nama": "Landsat 8/9 Collection 2 Level-2 (SR_B1..SR_B7, 7 band)", "kelompok": "landsat89",
+                  "ket": "7 band SR_B1 sampai SR_B7",
+                  "band": [L, "blue", "green", "red", "nir", "swir1", "swir2"], "skala": 2.75e-5, "offset": -0.2},
+    "landsat457": {"nama": "Landsat 4/5/7 Collection 2 Level-2 (SR_B1..SR_B5, SR_B7)", "kelompok": "landsat57",
+                   "ket": "6 band SR_B1, B2, B3, B4, B5, B7",
+                   "band": ["blue", "green", "red", "nir", "swir1", "swir2"], "skala": 2.75e-5, "offset": -0.2},
+    "planet":  {"nama": "PlanetScope 4 band SR (B-G-R-NIR, x10000)", "kelompok": "planet",
+                "ket": "4 band: biru, hijau, merah, inframerah dekat",
                 "band": ["blue", "green", "red", "nir"], "skala": 1e-4, "offset": 0.0},
-    "rgb8":    {"nama": "RGB 8-bit (foto udara, drone, CSRT warna asli)",
-                "band": ["red", "green", "blue"], "skala": 1 / 255, "offset": 0.0},
-    "rgbn8":   {"nama": "RGB + NIR 8-bit (mis. SPOT/CSRT multispektral 8-bit)",
+    "planet8": {"nama": "PlanetScope 8 band SR (SuperDove, x10000)", "kelompok": "planet",
+                "ket": "8 band SuperDove (biru pesisir sampai inframerah dekat)",
+                "band": [L, "blue", L, "green", L, "red", L, "nir"], "skala": 1e-4, "offset": 0.0},
+    "rgbn8":   {"nama": "RGB + NIR 8-bit (mis. SPOT/CSRT multispektral 8-bit)", "kelompok": "resolusi_tinggi",
+                "ket": "4 band 8-bit: merah, hijau, biru, inframerah dekat (SPOT, Pleiades, CSRT)",
                 "band": ["red", "green", "blue", "nir"], "skala": 1 / 255, "offset": 0.0},
+    "rgb8":    {"nama": "RGB 8-bit (foto udara, drone, CSRT warna asli)", "kelompok": "foto_udara",
+                "ket": "3 band warna asli 8-bit (nilai 0 sampai 255)",
+                "band": ["red", "green", "blue"], "skala": 1 / 255, "offset": 0.0},
 }
+# Tombol jenis citra (urutan tampil); templat pertama kelompok = bawaan bila jumlah band tidak cocok templat lain
+KELOMPOK = {
+    "sentinel": {"nama": "Sentinel-2", "ket": "Satelit Eropa, gratis, detail 10 m. Biasanya diunduh dari Google Earth Engine atau Copernicus."},
+    "landsat89": {"nama": "Landsat 8 atau 9", "ket": "Satelit Amerika, gratis, detail 30 m, sejak 2013."},
+    "landsat57": {"nama": "Landsat 5 atau 7", "ket": "Landsat generasi lama (1984 sampai 2022), detail 30 m."},
+    "planet": {"nama": "PlanetScope", "ket": "Satelit komersial Planet, detail 3 m."},
+    "resolusi_tinggi": {"nama": "SPOT, Pleiades, atau CSRT", "ket": "Citra resolusi tinggi 4 band (ada inframerah) dengan nilai 0 sampai 255."},
+    "foto_udara": {"nama": "Foto udara atau drone", "ket": "Gambar warna biasa (merah, hijau, biru) tanpa inframerah."},
+}
+# Nama band yang dikenali dari metadata citra (deskripsi band) -> nama band pipeline
+_BAND_S2 = {"B1": L, "B2": "blue", "B3": "green", "B4": "red", "B5": L, "B6": L, "B7": L, "B8": "nir", "B8A": L,
+            "B9": L, "B10": L, "B11": "swir1", "B12": "swir2"}
+_BAND_L89 = {"SR_B1": L, "SR_B2": "blue", "SR_B3": "green", "SR_B4": "red", "SR_B5": "nir", "SR_B6": "swir1", "SR_B7": "swir2"}
+_BAND_L457 = {"SR_B1": "blue", "SR_B2": "green", "SR_B3": "red", "SR_B4": "nir", "SR_B5": "swir1", "SR_B7": "swir2"}
+_BAND_UMUM = {"BLUE": "blue", "BIRU": "blue", "GREEN": "green", "HIJAU": "green", "RED": "red", "MERAH": "red",
+              "NIR": "nir", "NEAR INFRARED": "nir", "NEAR-INFRARED": "nir", "SWIR1": "swir1", "SWIR 1": "swir1",
+              "SWIR2": "swir2", "SWIR 2": "swir2"}
 NAMA_BAND = ["blue", "green", "red", "nir", "swir1", "swir2"]
 MAKS_PIKSEL = 400_000_000        # per citra; lebih dari ini -> pilih resolusi kerja lebih kasar
 
 
+def _statistik_band(s, maks_px=400):
+    """Persentil 2/50/98 tiap band dari versi diperkecil (tanpa NoData) -> [[p2, p50, p98], ...]."""
+    import numpy as np
+    f = max(1, max(s.width, s.height) / maks_px)
+    a = s.read(out_shape=(s.count, max(1, int(s.height / f)), max(1, int(s.width / f))), masked=True)
+    out = []
+    for b in a:
+        v = b.compressed() if np.ma.isMaskedArray(b) else b.ravel()
+        v = v[np.isfinite(v)] if v.dtype.kind == "f" else v
+        out.append([float(x) for x in np.percentile(v, [2, 50, 98])] if v.size else [0.0, 0.0, 0.0])
+    return out
+
+
+def _band_dari_deskripsi(d):
+    """Nama band di metadata (B2, SR_B4, red, NIR, ...) -> (urutan band pipeline, sensor tebakan) atau (None, None)."""
+    kunci = [x.strip().upper() for x in d]
+    if not any(kunci):
+        return None, None
+    if any(k.startswith("SR_B") for k in kunci):
+        # SR_B6 hanya ada pada Landsat 8/9 (Landsat 4/5/7 Level-2 SR tidak punya SR_B6)
+        peta, sensor = (_BAND_L89, "landsat89") if "SR_B6" in kunci else (_BAND_L457, "landsat57")
+    elif all(k in _BAND_S2 for k in kunci if k):
+        peta, sensor = _BAND_S2, "sentinel"
+    else:
+        peta, sensor = _BAND_UMUM, None
+    band = [peta.get(k, L) for k in kunci]
+    dikenal = [b for b in band if b != L]
+    if len(dikenal) < 3 or len(set(dikenal)) != len(dikenal):
+        return None, None
+    return band, sensor
+
+
 def deteksi_citra(path):
-    """Ringkasan citra + tebakan templat (pengguna tetap bisa mengganti)."""
+    """Ringkasan citra + tebakan jenis citra (pengguna tetap bisa mengganti).
+    templat   : kunci TEMPLAT tebakan (None = tidak dikenali)
+    band_tebakan, skala_tebakan, offset_tebakan : diisi bila urutan/skala dibaca dari metadata atau nilai piksel
+                (menimpa isi templat)
+    yakin     : "tinggi" (dari nama band di metadata), "sedang" (jumlah band + tipe data + rentang nilai cocok),
+                "rendah" (hanya jumlah band); alasan = kalimat sederhana untuk pengguna"""
     import rasterio
     from rasterio.warp import transform_bounds
     with rasterio.open(path) as s:
@@ -297,14 +371,110 @@ def deteksi_citra(path):
                 "res_m": round(abs(s.res[0]) * (111320 if s.crs.is_geographic else 1), 3),
                 "lebar": s.width, "tinggi": s.height, "nodata": s.nodata, "deskripsi": d,
                 "bounds_4326": list(transform_bounds(s.crs, "EPSG:4326", *s.bounds))}
-    teks = " ".join(d).upper()
-    n, dt = info["band"], info["dtype"]
-    info["templat"] = ("landsat" if "SR_B" in teks else "s2_gee" if n >= 6 and dt in ("uint16", "int16")
-                       else "rgbn8" if n == 4 and dt == "uint8" else "planet" if n == 4
-                       else "rgb8" if n == 3 and dt == "uint8" else None)
+        try:
+            stat = _statistik_band(s)
+        except Exception:                                          # noqa: BLE001 - statistik hanya pelengkap
+            stat = None
+    info["statistik"] = stat
+    info |= tebak_jenis(info, Path(path).name)
     from shapely.geometry import mapping
     info["jejak"] = mapping(jejak_citra(path))              # jejak data (WGS84) untuk ditampilkan di peta
     return info
+
+
+def tebak_jenis(info, nama_berkas=""):
+    n, dt, d, stat = info["band"], info["dtype"], info["deskripsi"], info.get("statistik")
+    p98 = max((x[2] for x in stat), default=0) if stat else None
+    p50 = sorted(x[1] for x in stat)[len(stat) // 2] if stat else None
+    nama = nama_berkas.upper()
+    out = {"templat": None, "band_tebakan": None, "skala_tebakan": None, "offset_tebakan": None,
+           "yakin": "rendah", "alasan": ""}
+    # skala dari rentang nilai piksel: 0-1 (sudah reflektan), 0-255 (8-bit), ribuan (x10000), puluhan ribu (Landsat C2)
+    if dt.startswith("float") and p98 is not None and p98 <= 1.6:
+        skala, offset, ket_skala = 1.0, 0.0, "nilai piksel sudah berupa reflektan (0 sampai 1)"
+    elif dt == "uint8":
+        skala, offset, ket_skala = 1 / 255, 0.0, "nilai piksel 0 sampai 255"
+    else:
+        skala = offset = ket_skala = None
+    landsat_nilai = p50 is not None and p50 > 7000 and dt in ("uint16", "int32", "float32")
+
+    # 1. nama band di metadata
+    band, sensor = _band_dari_deskripsi(d)
+    if band:
+        cocok = next((k for k, t in TEMPLAT.items() if t["band"] == band and (sensor is None or t["kelompok"] == sensor)), None)
+        if sensor is None and cocok is None:
+            sensor = "sentinel" if n >= 6 else None
+        if cocok is None and sensor:
+            cocok = next(k for k, t in TEMPLAT.items() if t["kelompok"] == sensor)
+        if cocok and skala is None and abs(TEMPLAT[cocok]["skala"] - 1 / 255) < 1e-9:
+            # nama band umum (red/green/blue/nir) tetapi bukan 8-bit -> templat 8-bit tidak cocok; skala dari nilai piksel
+            cocok = None
+            if p98 is not None and p98 <= 12000:
+                skala, offset = 1e-4, 0.0
+        out |= {"templat": cocok, "band_tebakan": band, "yakin": "tinggi",
+                "alasan": "Nama band ditemukan di dalam berkas (" + ", ".join(x for x in d if x)[:120] + ")."}
+        if skala is not None:
+            out |= {"skala_tebakan": skala, "offset_tebakan": offset}
+        elif cocok and TEMPLAT[cocok]["kelompok"].startswith("landsat") and not landsat_nilai and p98 is not None and p98 < 12000:
+            out |= {"skala_tebakan": 1e-4, "offset_tebakan": 0.0}   # Landsat yang sudah dibagi ulang (x10000)
+        return out
+
+    # 2. jumlah band + tipe data + rentang nilai + nama berkas
+    tebak = None
+    if n == 3:
+        tebak = "rgb8"
+    elif n == 4:
+        tebak = "rgbn8" if dt == "uint8" else "s2_10m" if ("S2" in nama or "SENTINEL" in nama) else "planet"
+    elif n == 6:
+        tebak = "landsat457" if landsat_nilai and any(k in nama for k in ("LT05", "LE07", "LT04", "L5", "L7")) \
+            else "landsat" if landsat_nilai or "LC0" in nama or "LANDSAT" in nama else "s2_gee"
+    elif n == 7 and (landsat_nilai or "LC0" in nama or "LANDSAT" in nama):
+        tebak = "landsat7b"
+    elif n == 8:
+        tebak = "planet8"
+    elif n in (12, 13):
+        tebak = "s2_semua"
+        if n == 13:                                             # L1C: B1..B12 termasuk B10 (tanpa B8A di sebagian ekspor)
+            out["band_tebakan"] = [L, "blue", "green", "red", L, L, L, "nir", L, L, L, "swir1", "swir2"]
+    if tebak is None:
+        out["alasan"] = (f"Jenis citra tidak dapat ditebak dari {n} band ({dt}). Pilih jenis citra, "
+                         "atau atur urutan band pada pengaturan lanjutan.")
+        if skala is not None:
+            out |= {"skala_tebakan": skala, "offset_tebakan": offset}
+        return out
+    t = TEMPLAT[tebak]
+    sesuai_tipe = (dt == "uint8") == (t["skala"] == 1 / 255) or skala == 1.0
+    out |= {"templat": tebak, "yakin": "sedang" if sesuai_tipe else "rendah",
+            "alasan": f"Ditebak dari jumlah band ({n}) dan tipe data ({dt})" + (f"; {ket_skala}" if ket_skala else "")
+            + ". Periksa pratinjau warna di bawah untuk memastikan."}
+    if skala is not None and abs(skala - t["skala"]) > 1e-9:
+        out |= {"skala_tebakan": skala, "offset_tebakan": offset}
+    return out
+
+
+def pratinjau_png(path, rgb, maks_px=520):
+    """Gambar pratinjau PNG dari tiga band (nomor band berkas, mulai 1), direntangkan per band (persentil 2-98)."""
+    import io
+    import numpy as np
+    import rasterio
+    from PIL import Image
+    with rasterio.open(path) as s:
+        if any(not 1 <= b <= s.count for b in rgb):
+            raise ValueError(f"Nomor band harus 1 sampai {s.count}.")
+        f = max(1, max(s.width, s.height) / maks_px)
+        oh, ow = max(1, int(s.height / f)), max(1, int(s.width / f))
+        a = s.read(list(rgb), out_shape=(3, oh, ow), masked=True).astype("float32")
+        ada = ~np.ma.getmaskarray(a).any(0)
+    v = np.zeros((oh, ow, 4), np.uint8)
+    for i in range(3):
+        x = np.ma.filled(a[i], np.nan)
+        isi = x[ada & np.isfinite(x)]
+        lo, hi = (np.percentile(isi, [2, 98]) if isi.size else (0, 1))
+        v[..., i] = np.clip((np.nan_to_num(x) - lo) / max(hi - lo, 1e-6) * 255, 0, 255).astype(np.uint8)
+    v[..., 3] = np.where(ada, 255, 0)
+    buf = io.BytesIO()
+    Image.fromarray(v, "RGBA").save(buf, "PNG")
+    return buf.getvalue()
 
 
 def jejak_citra(path, maks_px=1500):

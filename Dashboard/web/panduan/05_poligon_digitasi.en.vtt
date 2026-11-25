@@ -1,41 +1,41 @@
 WEBVTT
 
 1
-00:00:00.019 --> 00:00:08.781
+00:00:00.052 --> 00:00:08.809
 Manually digitised polygons make the map more accurate and allow accuracy to be measured. They are added in step 3, one slot per image year.
 
 2
-00:00:08.781 --> 00:00:18.789
+00:00:08.809 --> 00:00:18.814
 No polygons yet? Download the training and test polygon template as a Shapefile (.zip) or GeoPackage. The class and role columns are ready-made choices, and class colours show up in QGIS.
 
 3
-00:00:18.789 --> 00:00:25.891
+00:00:18.814 --> 00:00:25.886
 This section explains how to prepare the polygons.
 
 4
-00:00:25.891 --> 00:00:32.340
+00:00:25.886 --> 00:00:32.334
 Upload the 2021 polygon file in its slot. Any format works: GeoPackage, GeoJSON, or a zipped shapefile.
 
 5
-00:00:32.340 --> 00:00:39.595
+00:00:32.334 --> 00:00:39.597
 The polygons appear on the map in their class colours. Choose the column that holds the class; here it is LandCover.
 
 6
-00:00:39.595 --> 00:00:48.795
+00:00:39.597 --> 00:00:48.793
 Recognised values such as Water, Settlement, Forest, and Paddy are matched to classes 1–4 automatically. Other values, such as Cloud, are left out.
 
 7
-00:00:48.795 --> 00:00:54.558
+00:00:48.793 --> 00:00:54.549
 You can change the match for any value if needed; the polygon colours on the map update too.
 
 8
-00:00:54.558 --> 00:00:59.509
+00:00:54.549 --> 00:00:59.491
 Automatic checks warn you, for example when a class has fewer than 30 polygons.
 
 9
-00:00:59.509 --> 00:01:09.140
+00:00:59.491 --> 00:01:09.130
 Repeat for 2016. If the role column is empty, polygons are split automatically: about 70% train the model and about 30% are used only to measure accuracy.
 
 10
-00:01:09.140 --> 00:01:16.047
+00:01:09.130 --> 00:01:16.031
 In the summary, the method becomes Combined: automatic samples plus your training polygons.

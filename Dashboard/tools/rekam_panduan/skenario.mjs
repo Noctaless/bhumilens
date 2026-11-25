@@ -68,17 +68,26 @@ const SKENARIO = {
     await r.bab("Langkah 1: Sumber citra", "Step 1: Imagery source");
     await r.cap("Untuk membuat proyek baru, isi nama proyek terlebih dahulu.", "To create a new project, first enter a project name.");
     await r.ketik("#nama", "Denpasar Utara");
-    await r.cap("Pilih Sentinel-2 otomatis dari Google Earth Engine. Citra diambil sendiri oleh sistem, sehingga Anda tidak perlu mengunggah citra.",
-      "Choose Sentinel-2 from Google Earth Engine. The system fetches the imagery, so there is nothing to upload.");
+    await r.cap("Pilih Citra satelit otomatis (Sentinel-2). Citra diambil sendiri oleh sistem, sehingga Anda tidak perlu menyiapkan citra.",
+      "Choose Automatic satellite imagery (Sentinel-2). The system fetches the imagery, so there is nothing to prepare.");
     await r.sorot('label.radio:has(input[value="gee"])', 3200);
-    await r.cap("Pilih tahun yang akan diklasifikasi. Dua tahun atau lebih diperlukan untuk melihat perubahan dan membuat proyeksi.",
-      "Pick the years to classify. Two or more years are needed to see change and to make a projection.");
-    await r.sorotNyala("#chTahun");
-    await r.klik(await r.teks("#chTahun", "2019", "label"), {jeda: 700});
-    await r.klik(await r.teks("#chTahun", "2019", "label"), {jeda: 700});
+    await r.cap("Cukup tentukan sampai tahun berapa proyeksi dibuat dan jarak antartahunnya. Jarak 5 tahun disarankan.",
+      "Just choose the year to project to and the interval between years. A 5-year interval is recommended.");
+    await r.sorotNyala("#otoTahun .row");
+    await r.pilih("#thTarget", "2036", 1200);
+    await r.pilih("#thTarget", "2031", 900);
     await r.sorotMati();
-    await r.cap("Sumber data otomatis: Google Earth Engine (direkomendasikan, perlu ID project) atau sumber terbuka tanpa akun dari Microsoft Planetary Computer.",
-      "Automatic data source: Google Earth Engine (recommended, needs a project ID) or an open source with no account from Microsoft Planetary Computer.");
+    await r.cap("Sistem menghitung sendiri tahun citra yang diunduh. Untuk proyeksi 2031 dengan jarak 5 tahun, citra yang diambil adalah 2021 dan 2026.",
+      "The system works out which image years to download. For a 2031 projection with a 5-year interval, it fetches 2021 and 2026.");
+    await r.sorot("#iRencana", 3800);
+    await r.cap("Catatan di bawahnya menjelaskan dengan bahasa sederhana mengapa jarak 5 tahun disarankan.",
+      "The note below explains in plain language why a 5-year interval is recommended.");
+    await r.sorot(".catatan-awam", 3600);
+    await r.cap("Bila ingin memilih tahun citra sendiri, buka Pengaturan lanjutan di bawahnya.",
+      "To choose the image years yourself, open the advanced settings below.");
+    await r.sorot("#dtManual", 2600);
+    await r.cap("Tempat mengambil citra: Google Earth Engine (disarankan, perlu akun) atau sumber terbuka tanpa akun dari Microsoft Planetary Computer.",
+      "Where imagery is taken from: Google Earth Engine (recommended, needs an account) or an open source with no account from Microsoft Planetary Computer.");
     await r.sorot("#sumberData", 3600);
     await r.klik(lanjut("c1"), {jeda: 900});
     await r.bab("Langkah 2: Menggambar wilayah", "Step 2: Drawing the area");
@@ -192,10 +201,24 @@ const SKENARIO = {
     await r.unggah('#br1 input[data-k="utama"]', D("citra_denpasar_2021_kemarau.tif"), 300);
     await r.tunggu(`document.querySelector('#br1 [data-i="utama"]').textContent.startsWith('✓')`, 60000); await sleep(600);
     await r.bab("Jenis citra dan band", "Image type and bands");
-    await r.cap("Jenis citra dikenali otomatis dan menentukan urutan band serta skala nilai piksel. Periksa urutan band; ubah bila berbeda dengan berkas Anda.",
-      "The image type is detected automatically and sets the band order and pixel scale. Check the band order and change it if your file differs.");
-    await r.sorot("#templat", 2200);
-    await r.sorot("#urutBand", 3200);
+    await r.cap("Pilih jenis citra sesuai asalnya. Bila tidak tahu, pilih Saya tidak tahu: sistem menebak jenis citra dari isi berkas.",
+      "Choose the image type by its source. If unsure, choose I don't know: the system guesses the type from the file.");
+    await r.sorot("#jenisCitra", 3400);
+    await r.cap("Hasil tebakan, alasannya, dan susunan band yang dipakai ditampilkan di bawahnya.",
+      "The guess, the reason for it, and the band order used are shown below.");
+    await r.sorot("#iDeteksi", 3600);
+    await r.tunggu("document.querySelector('#pvAsli').complete && document.querySelector('#pvAsli').naturalWidth > 0", 60000);
+    await r.cap("Periksa pratinjau warna asli: sawah dan pepohonan tampak hijau, atap dan jalan abu-abu atau cokelat, laut biru gelap.",
+      "Check the true-colour preview: rice fields and trees look green, roofs and roads grey or brown, the sea dark blue.");
+    await r.sorot("#pratinjau", 4200);
+    await r.cap("Bila warnanya tampak aneh, klik Belum, coba susunan lain. Sistem mencoba susunan band lain sampai warnanya wajar.",
+      "If the colours look odd, click No, try another band order. The system tries other band orders until the colours look natural.");
+    await r.klik("#pvLain", {jeda: 2600});
+    await r.klik("#pvLain", {jeda: 2200});
+    await r.klik("#pvYa", {jeda: 1200});
+    await r.cap("Pengguna yang paham band citra tetap dapat mengatur urutan band dan skala sendiri di Pengaturan lanjutan.",
+      "Users familiar with image bands can still set the band order and scale themselves in the advanced settings.");
+    await r.sorot("#lanjutanBand", 2600);
     await r.cap("Resolusi kerja dapat dibuat lebih kasar untuk mempercepat proses.", "The working resolution can be made coarser to speed up processing.");
     await r.sorot("#resolusi", 2200);
     await r.klik(lanjut("c1"), {jeda: 600});
@@ -230,7 +253,10 @@ const SKENARIO = {
 
   async "05_poligon_digitasi"(r) {
     await r.buka("", "document.querySelector('#chTahun input')");
-    await r.ketik("#nama", "Sarbagita"); await r.klik(lanjut("c1"), {jeda: 200, ms: 1});
+    await r.ketik("#nama", "Sarbagita");
+    // tahun citra 2016 & 2021 lewat pengaturan lanjutan (bawaan kini dari tahun target + interval)
+    await r.js("const m = document.querySelector('#pakaiManual'); m.checked = true; m.dispatchEvent(new Event('change'))");
+    await r.klik(lanjut("c1"), {jeda: 200, ms: 1});
     await r.unggah("#fAoi", D("batas_sarbagita.gpkg"), 200);
     await r.tunggu("document.querySelector('#iAoi').textContent.startsWith('✓')", 30000);
     await r.klik(lanjut("c2"), {jeda: 300, ms: 1}); await r.tiles(); await r.js("__tut.hide(); document.querySelector('aside').scrollTop = 0");

@@ -1,49 +1,61 @@
 WEBVTT
 
 1
-00:00:00.015 --> 00:00:03.269
+00:00:00.056 --> 00:00:03.318
 To create a new project, first enter a project name.
 
 2
-00:00:03.269 --> 00:00:09.901
-Choose Sentinel-2 from Google Earth Engine. The system fetches the imagery, so there is nothing to upload.
+00:00:03.318 --> 00:00:10.318
+Choose Automatic satellite imagery (Sentinel-2). The system fetches the imagery, so there is nothing to prepare.
 
 3
-00:00:09.901 --> 00:00:15.909
-Pick the years to classify. Two or more years are needed to see change and to make a projection.
+00:00:10.318 --> 00:00:16.576
+Just choose the year to project to and the interval between years. A 5-year interval is recommended.
 
 4
-00:00:15.909 --> 00:00:24.986
-Automatic data source: Google Earth Engine (recommended, needs a project ID) or an open source with no account from Microsoft Planetary Computer.
+00:00:16.576 --> 00:00:24.267
+The system works out which image years to download. For a 2031 projection with a 5-year interval, it fetches 2021 and 2026.
 
 5
-00:00:24.986 --> 00:00:32.116
-The study area can be uploaded, chosen from BIG administrative boundaries, or drawn. Here, choose Draw on the map.
+00:00:24.267 --> 00:00:29.218
+The note below explains in plain language why a 5-year interval is recommended.
 
 6
-00:00:32.116 --> 00:00:41.378
-Click the polygon icon at the top left of the map, then click the corners of the area one by one.
+00:00:29.218 --> 00:00:33.540
+To choose the image years yourself, open the advanced settings below.
 
 7
-00:00:41.378 --> 00:00:47.253
-Click the first point to close the polygon. Each shape you draw becomes one area.
+00:00:33.540 --> 00:00:42.859
+Where imagery is taken from: Google Earth Engine (recommended, needs an account) or an open source with no account from Microsoft Planetary Computer.
 
 8
-00:00:47.253 --> 00:00:55.509
-The national paddy-field baseline (LBS 2024) is used automatically for the paddy class. You can also upload another LBS or use none.
+00:00:42.859 --> 00:00:49.994
+The study area can be uploaded, chosen from BIG administrative boundaries, or drawn. Here, choose Draw on the map.
 
 9
-00:00:55.509 --> 00:01:00.475
-Digitised polygons are optional; they are covered in a separate video.
+00:00:49.994 --> 00:00:59.015
+Click the polygon icon at the top left of the map, then click the corners of the area one by one.
 
 10
-00:01:00.475 --> 00:01:03.484
-Review the project summary before running it.
+00:00:59.015 --> 00:01:04.970
+Click the first point to close the polygon. Each shape you draw becomes one area.
 
 11
-00:01:03.484 --> 00:01:13.484
-Click Create project and run. Imagery is downloaded from Google Earth Engine and classified; it takes a few minutes to tens of minutes depending on the area size.
+00:01:04.970 --> 00:01:13.233
+The national paddy-field baseline (LBS 2024) is used automatically for the paddy class. You can also upload another LBS or use none.
 
 12
-00:01:13.484 --> 00:01:23.585
+00:01:13.233 --> 00:01:18.233
+Digitised polygons are optional; they are covered in a separate video.
+
+13
+00:01:18.233 --> 00:01:21.244
+Review the project summary before running it.
+
+14
+00:01:21.244 --> 00:01:31.249
+Click Create project and run. Imagery is downloaded from Google Earth Engine and classified; it takes a few minutes to tens of minutes depending on the area size.
+
+15
+00:01:31.249 --> 00:01:41.327
 Progress is shown in the progress bar. When finished, each stage is marked ✓ and the results appear on the map. Example: the Karawang project.

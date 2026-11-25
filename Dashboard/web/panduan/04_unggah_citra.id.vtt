@@ -1,45 +1,61 @@
 WEBVTT
 
 1
-00:00:00.020 --> 00:00:04.841
+00:00:00.056 --> 00:00:04.869
 Untuk memakai citra sendiri, isi nama proyek lalu pilih Citra milik pengguna.
 
 2
-00:00:04.841 --> 00:00:12.404
+00:00:04.869 --> 00:00:12.436
 Setiap baris mewakili satu tahun. Isi tahunnya, lalu unggah berkas GeoTIFF citra utama (misalnya komposit musim kemarau).
 
 3
-00:00:12.404 --> 00:00:18.165
+00:00:12.436 --> 00:00:18.196
 Setelah terunggah, jumlah band, tipe data, resolusi, dan sistem koordinat citra ditampilkan.
 
 4
-00:00:18.165 --> 00:00:25.980
+00:00:18.196 --> 00:00:26.019
 Klik + Tambah tahun untuk tahun berikutnya, lalu unggah citranya. Citra musim kedua (misalnya musim hujan) bersifat opsional.
 
 5
-00:00:25.980 --> 00:00:34.794
-Jenis citra dikenali otomatis dan menentukan urutan band serta skala nilai piksel. Periksa urutan band; ubah bila berbeda dengan berkas Anda.
+00:00:26.019 --> 00:00:33.331
+Pilih jenis citra sesuai asalnya. Bila tidak tahu, pilih Saya tidak tahu: sistem menebak jenis citra dari isi berkas.
 
 6
-00:00:34.794 --> 00:00:40.480
-Resolusi kerja dapat dibuat lebih kasar untuk mempercepat proses.
+00:00:33.331 --> 00:00:38.341
+Hasil tebakan, alasannya, dan susunan band yang dipakai ditampilkan di bawahnya.
 
 7
-00:00:40.480 --> 00:00:49.679
-Secara bawaan seluruh cakupan citra dianalisis. Garis kuning adalah jejak tiap citra; area hijau adalah bagian yang memiliki data pada semua tahun.
+00:00:38.341 --> 00:00:45.661
+Periksa pratinjau warna asli: sawah dan pepohonan tampak hijau, atap dan jalan abu-abu atau cokelat, laut biru gelap.
 
 8
-00:00:49.679 --> 00:00:55.993
-Untuk menganalisis bagian tertentu saja, pilih Hanya di dalam batas wilayah lalu unggah berkas batas.
+00:00:45.661 --> 00:00:54.633
+Bila warnanya tampak aneh, klik Belum, coba susunan lain. Sistem mencoba susunan band lain sampai warnanya wajar.
 
 9
-00:00:55.993 --> 00:01:02.131
-Batas dipotong sesuai cakupan citra. Persentase batas yang tertutup citra ditampilkan di bawahnya.
+00:00:54.633 --> 00:01:01.205
+Pengguna yang paham band citra tetap dapat mengatur urutan band dan skala sendiri di Pengaturan lanjutan.
 
 10
-00:01:02.131 --> 00:01:10.541
-Anda juga dapat menggambar area: pilih Hanya di dalam area yang digambar, klik ikon persegi, lalu seret di peta.
+00:01:01.205 --> 00:01:06.962
+Resolusi kerja dapat dibuat lebih kasar untuk mempercepat proses.
 
 11
-00:01:10.541 --> 00:01:18.119
+00:01:06.962 --> 00:01:16.163
+Secara bawaan seluruh cakupan citra dianalisis. Garis kuning adalah jejak tiap citra; area hijau adalah bagian yang memiliki data pada semua tahun.
+
+12
+00:01:16.163 --> 00:01:22.482
+Untuk menganalisis bagian tertentu saja, pilih Hanya di dalam batas wilayah lalu unggah berkas batas.
+
+13
+00:01:22.482 --> 00:01:28.611
+Batas dipotong sesuai cakupan citra. Persentase batas yang tertutup citra ditampilkan di bawahnya.
+
+14
+00:01:28.611 --> 00:01:37.116
+Anda juga dapat menggambar area: pilih Hanya di dalam area yang digambar, klik ikon persegi, lalu seret di peta.
+
+15
+00:01:37.116 --> 00:01:44.705
 Hanya satu pilihan yang dipakai, yaitu pilihan yang sedang aktif. Klik Lanjut untuk ke data pendukung.

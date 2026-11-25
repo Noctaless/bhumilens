@@ -83,6 +83,7 @@ SEMPADAN_SUNGAI_M = {"perkotaan": {"Sungai": 15, "Sungai Satu Garis": 10},     #
 LERENG_MAKS_PERSEN = 40                          # Keppres 32/1990
 PROKSI_KOTA = 0.5        # tanpa aturan perkotaan RTRW: perkotaan = proporsi terbangun 510 m >= 50% (peta akhir)
 
+LANGKAH_MAKS = 6         # tahap proyeksi terbanyak (mis. 2025 -> 2055 per 5 tahun); makin jauh makin tidak pasti
 BAWAAN = {"tahun_awal": None, "tahun_akhir": None, "langkah": 2, "algoritma": ["logistik"],
           "rbi": None, "rbi_proyeksi": None, "rtrw": None, "lp2b": None,
           "rtrw_aturan": {"lindung": [], "kp2b": [], "perkotaan": []},
@@ -139,7 +140,10 @@ def baca_pengaturan(p):
     f = p.folder / "proyeksi.yaml"
     if f.exists():
         c.update(yaml.safe_load(f.read_text(encoding="utf-8")) or {})
-    c["rtrw_aturan"] = {k: [list(x) for x in (c.get("rtrw_aturan") or {}).get(k) or []]
+    elif p.cfg.get("rencana_proyeksi"):           # belum pernah diatur: pakai rencana dari langkah 1 (target + interval)
+        r = p.cfg["rencana_proyeksi"]
+        c.update({k: r[k] for k in ("tahun_awal", "tahun_akhir", "langkah") if r.get(k)})
+    c["rtrw_aturan"] ={k: [list(x) for x in (c.get("rtrw_aturan") or {}).get(k) or []]
                         for k in ("lindung", "kp2b", "perkotaan")}
     if len(p.tahun) < 2:
         raise ValueError("Proyeksi memerlukan peta klasifikasi sekurang-kurangnya dua tahun.")
@@ -148,7 +152,7 @@ def baca_pengaturan(p):
     if c["tahun_awal"] not in p.tahun or c["tahun_akhir"] not in p.tahun or c["tahun_awal"] >= c["tahun_akhir"]:
         raise ValueError(f"Periode kalibrasi {c['tahun_awal']}-{c['tahun_akhir']} harus berupa dua tahun proyek "
                          f"({', '.join(map(str, p.tahun))}) dengan tahun awal lebih kecil.")
-    c["langkah"] = max(1, min(4, int(c["langkah"])))
+    c["langkah"] = max(1, min(LANGKAH_MAKS, int(c["langkah"])))
     c["algoritma"] = [a for a in ALGORITMA if a in (c["algoritma"] or [])] or ["logistik"]
     fk = c.get("faktor_koreksi")
     if fk in ("", None):

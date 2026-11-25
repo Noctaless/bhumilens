@@ -1,45 +1,61 @@
 WEBVTT
 
 1
-00:00:00.022 --> 00:00:04.650
+00:00:00.024 --> 00:00:04.663
 To use your own imagery, enter a project name and choose Your own imagery.
 
 2
-00:00:04.650 --> 00:00:11.154
+00:00:04.663 --> 00:00:11.169
 Each row is one year. Enter the year, then upload the main GeoTIFF (for example a dry-season composite).
 
 3
-00:00:11.154 --> 00:00:16.537
+00:00:11.169 --> 00:00:16.560
 Once uploaded, the band count, data type, resolution, and coordinate system are shown.
 
 4
-00:00:16.537 --> 00:00:23.801
+00:00:16.560 --> 00:00:23.815
 Click + Add year for the next year and upload its image. A second-season image (for example wet season) is optional.
 
 5
-00:00:23.801 --> 00:00:32.428
-The image type is detected automatically and sets the band order and pixel scale. Check the band order and change it if your file differs.
+00:00:23.815 --> 00:00:30.760
+Choose the image type by its source. If unsure, choose I don't know: the system guesses the type from the file.
 
 6
-00:00:32.428 --> 00:00:38.134
-The working resolution can be made coarser to speed up processing.
+00:00:30.760 --> 00:00:35.142
+The guess, the reason for it, and the band order used are shown below.
 
 7
-00:00:38.134 --> 00:00:46.019
-By default the whole image extent is analysed. Yellow lines are each image's footprint; the green area has data in every year.
+00:00:35.142 --> 00:00:42.276
+Check the true-colour preview: rice fields and trees look green, roofs and roads grey or brown, the sea dark blue.
 
 8
-00:00:46.019 --> 00:00:52.768
-To analyse only part of the image, choose Only inside a boundary (upload a file) and upload a boundary file.
+00:00:42.276 --> 00:00:51.211
+If the colours look odd, click No, try another band order. The system tries other band orders until the colours look natural.
 
 9
-00:00:52.768 --> 00:00:59.583
-The boundary is clipped to the image extent, and the share of the boundary covered by imagery is shown below.
+00:00:51.211 --> 00:00:57.907
+Users familiar with image bands can still set the band order and scale themselves in the advanced settings.
 
 10
-00:00:59.583 --> 00:01:08.512
-You can also draw the area: choose Only inside the drawn area, click the rectangle icon, then drag on the map.
+00:00:57.907 --> 00:01:03.641
+The working resolution can be made coarser to speed up processing.
 
 11
-00:01:08.512 --> 00:01:14.162
+00:01:03.641 --> 00:01:11.529
+By default the whole image extent is analysed. Yellow lines are each image's footprint; the green area has data in every year.
+
+12
+00:01:11.529 --> 00:01:18.283
+To analyse only part of the image, choose Only inside a boundary (upload a file) and upload a boundary file.
+
+13
+00:01:18.283 --> 00:01:25.103
+The boundary is clipped to the image extent, and the share of the boundary covered by imagery is shown below.
+
+14
+00:01:25.103 --> 00:01:34.086
+You can also draw the area: choose Only inside the drawn area, click the rectangle icon, then drag on the map.
+
+15
+00:01:34.086 --> 00:01:39.740
 Only the active option is used. Click Next to go on to supporting data.

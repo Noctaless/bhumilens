@@ -123,8 +123,11 @@ document.querySelectorAll("[data-tg]").forEach(h => h.onclick = () => buka(h.dat
 // "Lanjut" hanya pindah bila langkah saat ini lengkap; bila tidak, pesan galat tampil di kartu itu.
 function cekLangkah1() {
   if (sumber() === "gee") {
-    if (!document.querySelectorAll("#chTahun input:checked").length) return "Pilih sekurang-kurangnya satu tahun.";
-    return null;
+    if (manualTahun()) {
+      if (!document.querySelectorAll("#chTahun input:checked").length) return "Pilih sekurang-kurangnya satu tahun.";
+      return null;
+    }
+    return hitungRencana().galat || null;
   }
   const br = S.baris.filter(Boolean);
   if (!br.length || br.some(b => !b.utama)) return "Unggah citra utama untuk setiap tahun.";
@@ -499,20 +502,71 @@ const NAMA_SUMBER = {gee: "Google Earth Engine", terbuka: "sumber terbuka (Plane
 function terapkanSumberData() {
   const t = $("sumberData").value === "terbuka", u = sumber() === "unggah";
   // Citra milik pengguna: sumber ini hanya memasok DEM & acuan sampel latih (citra tetap milik pengguna)
-  $("lblSumberData").textContent = u ? "Sumber data pendukung (elevasi dan acuan sampel latih)" : "Sumber citra Sentinel-2 dan data pendukung";
+  $("lblSumberData").textContent = u ? "Tempat mengambil data pendukung (ketinggian lahan dan peta acuan)" : "Tempat mengambil citra";
   $("iSumberData").innerHTML = u
-    ? "Citra Anda tetap menjadi citra yang diklasifikasi. Dari sumber ini hanya diambil data elevasi (Copernicus DEM) dan acuan pemilihan sampel latih ("
-      + (t ? "Esri Land Cover dan ESA WorldCover, tanpa akun" : "Dynamic World, memerlukan ID project Google Earth Engine")
-      + "), lalu diselaraskan dengan grid citra Anda." + (!t && S.geeProject === null ? " <b>ID project belum diatur di server ini.</b>" : "")
+    ? "Citra Anda tetap yang dipetakan. Dari sini hanya diambil data ketinggian lahan dan peta acuan untuk melatih sistem ("
+      + (t ? "tanpa akun" : "memerlukan akun Google Earth Engine") + ")."
+      + (!t && S.geeProject === null ? " <b>Akun Google Earth Engine belum diatur di server ini.</b>" : "")
     : t
-    ? "Tanpa akun: Sentinel-2 L2A dengan penyaringan awan SCL, Copernicus DEM, serta Esri Land Cover dan ESA WorldCover sebagai acuan sampel latih (pengganti Dynamic World). Proses lebih lambat untuk wilayah luas, dan metodenya berbeda dari jalur Google Earth Engine, sehingga akurasi perlu diuji dengan poligon uji."
-    : "Sentinel-2 L1C dengan penyaringan awan Cloud Score+, Copernicus DEM, dan Dynamic World sebagai acuan sampel latih. Metode ini yang telah diuji akurasinya. Memerlukan ID project Google Earth Engine di pengaturan.yaml."
-      + (S.geeProject === null ? " <b>ID project belum diatur di server ini.</b>" : "");
+    ? "Tanpa akun. Prosesnya lebih lambat untuk wilayah yang luas, dan caranya sedikit berbeda dari Google Earth Engine, sehingga sebaiknya ketepatannya diperiksa dengan poligon uji (langkah 3)."
+    : "Cara yang sudah diuji ketepatannya. Memerlukan akun Google Earth Engine yang diatur di berkas pengaturan.yaml."
+      + (S.geeProject === null ? " <b>Akun Google Earth Engine belum diatur di server ini.</b>" : "");
 }
 $("sumberData").onchange = terapkanSumberData;
 const thIni = new Date().getFullYear();
 $("chTahun").innerHTML = Array.from({length: thIni - 2016 + 1}, (_, i) => 2016 + i).map(t =>
   `<label><input type="checkbox" value="${t}" ${[2016, 2021].includes(t) ? "checked" : ""}>${t}</label>`).join("");
+
+// ---- Tahun citra otomatis dari "proyeksi sampai tahun" + interval ----
+// Citra satu tahun = komposit musim hujan (Nov tahun sebelumnya - Apr) + kemarau (Mei - Okt); tahun dianggap
+// tersedia setelah 15 November (kemarau selesai + jeda masuk katalog). Sentinel-2 lengkap mulai 2016.
+const TH_MIN = 2016, LANGKAH_MAKS = 6;
+const thTersedia = (() => { const n = new Date(); return n.getMonth() > 10 || (n.getMonth() === 10 && n.getDate() >= 15) ? thIni : thIni - 1; })();
+const manualTahun = () => $("pakaiManual").checked;
+function tahunGee() {
+  if (manualTahun()) return [...document.querySelectorAll("#chTahun input:checked")].map(x => +x.value);
+  const r = hitungRencana();
+  return r.galat ? [] : [r.awal, r.akhir];
+}
+// -> {awal, akhir, target, interval, langkah, tahap:[..], bergeser, uji} atau {galat}
+function hitungRencana() {
+  const T = +$("thTarget").value, I = +$("thInterval").value;
+  let k = 1, akhir = T - I;
+  if (akhir > thTersedia) { k = Math.ceil((T - thTersedia) / I); akhir = T - k * I; }
+  const awal = akhir - I;
+  if (awal < TH_MIN) {
+    const paling = TH_MIN + 2 * I;
+    return {galat: `Citra satelit untuk tahun ${awal} belum ada, karena citra Sentinel-2 baru tersedia mulai ${TH_MIN}. ` +
+      `Dengan jarak ${I} tahun, tahun proyeksi paling awal adalah ${paling}. Pilih tahun proyeksi ${paling} atau sesudahnya.`};
+  }
+  if (k > LANGKAH_MAKS) return {galat: `Tahun ${T} terlalu jauh untuk jarak ${I} tahun (lebih dari ${LANGKAH_MAKS} tahap). Pilih tahun yang lebih dekat atau jarak yang lebih panjang.`};
+  return {awal, akhir, target: T, interval: I, langkah: k, tahap: Array.from({length: k}, (_, i) => akhir + I * (i + 1)),
+    bergeser: k > 1 && akhir < thTersedia, uji: T <= thTersedia};
+}
+function isiTarget() {
+  const pilih = +$("thTarget").value || thTersedia + 5;
+  $("thTarget").innerHTML = Array.from({length: thTersedia + 25 - (TH_MIN + 6) + 1}, (_, i) => TH_MIN + 6 + i).map(t =>
+    `<option value="${t}" ${t === pilih ? "selected" : ""}>${t}${t <= thTersedia ? " (uji: citranya sudah ada)" : ""}</option>`).join("");
+}
+function tampilRencana() {
+  const man = manualTahun();
+  $("otoTahun").classList.toggle("redup", man);
+  $("thTarget").disabled = $("thInterval").disabled = man;
+  $("chTahun").classList.toggle("redup", !man);
+  if (man) { $("iRencana").className = "info"; $("iRencana").textContent = "Tahun citra dipilih sendiri pada pengaturan lanjutan di bawah."; return; }
+  const r = hitungRencana();
+  if (r.galat) { $("iRencana").className = "err"; $("iRencana").textContent = "✕ " + r.galat; return; }
+  const teks = [`Citra yang diambil otomatis: tahun ${r.awal} dan ${r.akhir} (musim kemarau dan musim hujan).`,
+    `Perubahan ${r.awal}–${r.akhir} dipelajari, lalu diteruskan ke depan: ${[r.akhir, ...r.tahap].join(" → ")}.`];
+  if (r.bergeser) teks.push(`Citra terbaru yang tersedia adalah tahun ${thTersedia}. Agar proyeksi tepat jatuh di ${r.target}, sistem memakai citra ${r.akhir} dan menghitungnya bertahap per ${r.interval} tahun.`);
+  if (r.langkah > 1) teks.push("Makin jauh tahunnya, makin tidak pasti hasilnya. Gunakan sebagai gambaran arah pertumbuhan, bukan angka pasti.");
+  if (r.uji) teks.push(`Citra tahun ${r.target} sudah ada, jadi hasil proyeksi ini dapat dibandingkan dengan peta nyata tahun tersebut untuk menguji ketepatannya.`);
+  $("iRencana").className = "info"; $("iRencana").innerHTML = teks.map(esc).join("<br>");
+}
+isiTarget();
+["thTarget", "thInterval", "pakaiManual"].forEach(id => $(id).onchange = () => { tampilRencana(); $("e2").textContent = ""; });
+$("pakaiManual").addEventListener("change", () => { if (manualTahun()) $("dtManual").open = true; });
+tampilRencana();
 terapkanSumber();
 
 function tambahBaris() {
@@ -544,9 +598,8 @@ function citraBerubah(r) {
   const semua = S.baris.filter(Boolean).flatMap(b => [b.utama, b.kedua]).filter(Boolean);
   const pertama = semua[0].info;
   if (semua.length === 1 || r === semua[0]) {           // citra pertama menentukan templat & resolusi
-    $("templat").value = pertama.templat || "lainnya";
-    terapkanTemplat();
-    if (!pertama.templat) isiBand(pertama.band, []);       // jenis tak dikenali: semua band diatur sendiri
+    S.pvIdx = 0;
+    terapkanJenis();
     const asli = pertama.res_m, opsi = [asli, 2, 5, 10, 30].filter((v, i) => i === 0 || v > asli * 1.2);
     const pilih = $("resolusi").value;                     // pertahankan pilihan pengguna bila masih tersedia
     $("resolusi").innerHTML = opsi.map((v, i) => `<option value="${i ? v : ""}">${i ? v + " m" : `Sesuai resolusi asli citra (${fmt(v, v < 10 ? 2 : 0)} m)`}</option>`).join("");
@@ -560,13 +613,104 @@ function citraBerubah(r) {
 }
 // Jumlah baris band = jumlah band FILE citra (bila sudah diunggah), selain itu = jumlah band templat.
 // Band yang tidak disebut templat otomatis "(tidak digunakan)", bukan jatuh ke pilihan pertama.
+function citraPertama() { return S.baris.filter(Boolean).flatMap(b => [b.utama, b.kedua]).filter(Boolean)[0] || null; }
 function jumlahBandCitra() {
-  const c = S.baris.filter(Boolean).flatMap(b => [b.utama, b.kedua]).filter(Boolean)[0];
+  const c = citraPertama();
   return c ? c.info.band : null;
 }
+
+// ---- Jenis citra untuk pengguna awam: tombol jenis -> templat; "Saya tidak tahu" = tebakan server ----
+const NAMA_BAND_AWAM = {blue: "biru", green: "hijau", red: "merah", nir: "inframerah dekat", swir1: "inframerah gelombang pendek 1",
+  swir2: "inframerah gelombang pendek 2", lain: "tidak digunakan"};
+S.jenis = "auto";
+function gambarJenis() {
+  const kel = [["auto", {nama: "Saya tidak tahu", ket: "Sistem menebak jenis citra dari isi berkas."}], ...Object.entries(S.kelompok || {}),
+    ["manual", {nama: "Lainnya", ket: "Jenis lain; urutan band diatur sendiri pada pengaturan lanjutan."}]];
+  $("jenisCitra").innerHTML = kel.map(([k, g]) => `<button type="button" class="jc${S.jenis === k ? " on" : ""}" data-jc="${k}"><b>${esc(g.nama)}</b><small>${esc(g.ket)}</small></button>`).join("");
+  $("jenisCitra").querySelectorAll("[data-jc]").forEach(b => b.onclick = () => {
+    S.jenis = b.dataset.jc; S.pvIdx = 0; gambarJenis(); terapkanJenis();
+    if (S.jenis === "manual") $("lanjutanBand").open = true;
+  });
+}
+// Templat untuk kelompok terpilih: yang jumlah band-nya sama dengan berkas, bila tidak ada -> templat pertama kelompok
+function templatKelompok(kel, n) {
+  const daftar = Object.entries(S.templat).filter(([, t]) => t.kelompok === kel);
+  return (daftar.find(([, t]) => t.band.length === n) || daftar[0] || [null])[0];
+}
+function terapkanJenis() {
+  const c = citraPertama()?.info, n = c?.band;
+  let pesan = "";
+  if (S.jenis === "manual") {
+    $("templat").value = "lainnya"; terapkanTemplat();
+    pesan = "Atur urutan band dan skala pada pengaturan lanjutan di bawah.";
+  } else if (S.jenis === "auto") {
+    if (!c) { $("iDeteksi").className = "hint"; $("iDeteksi").textContent = "Unggah citra; jenisnya akan ditebak otomatis."; return; }
+    $("templat").value = c.templat || "lainnya"; terapkanTemplat();
+    if (c.band_tebakan) isiBand(n, c.band_tebakan);
+    if (c.skala_tebakan != null) { $("skala").value = c.skala_tebakan; $("offset").value = c.offset_tebakan ?? 0; ketBand(); }
+    const t = S.templat[c.templat];
+    const yakin = {tinggi: "Hampir pasti citra ini", sedang: "Kemungkinan citra ini", rendah: "Tebakan kasar: citra ini mungkin"}[c.yakin] || "Citra ini";
+    pesan = t ? [`${yakin} ${S.kelompok?.[t.kelompok]?.nama || t.nama}.`, c.alasan || ""]
+      : [c.alasan || "Jenis citra tidak dikenali. Pilih jenis citra di atas, atau atur band sendiri pada pengaturan lanjutan."];
+    if (!t && !c.band_tebakan) $("lanjutanBand").open = true;
+  } else {
+    const k = templatKelompok(S.jenis, n);
+    $("templat").value = k || "lainnya"; terapkanTemplat();
+    if (c && c.skala_tebakan != null && (c.dtype === "uint8" || c.skala_tebakan === 1)) { $("skala").value = c.skala_tebakan; $("offset").value = c.offset_tebakan ?? 0; ketBand(); }
+    pesan = [`${S.kelompok?.[S.jenis]?.nama}: urutan band diisi otomatis.`];
+    if (c && k && S.templat[k].band.length !== n)
+      pesan.push(`⚠ Berkas Anda berisi ${n} band, tidak cocok dengan jenis ini (${S.templat[k].band.length} band). Periksa pilihan jenis citra, atau pilih "Saya tidak tahu".`);
+  }
+  tulisDeteksi([].concat(pesan, c ? [ringkasUrutan()] : []));
+}
+// Pesan deteksi ditulis per kalimat (satu <span> per kalimat) agar setiap kalimat dapat diterjemahkan i18n.js
+function tulisDeteksi(kalimat) {
+  const k = kalimat.filter(Boolean);
+  $("iDeteksi").className = k.some(s => s.includes("⚠")) ? "info warn" : "info";
+  $("iDeteksi").innerHTML = k.map(s => `<span>${esc(s)}</span>`).join(" ");
+}
+function urutanSaatIni() { return [...$("urutBand").querySelectorAll("select")].map(s => s.value); }
+const NAMA_BAND_EN = {blue: "blue", green: "green", red: "red", nir: "near infrared", swir1: "shortwave infrared 1",
+  swir2: "shortwave infrared 2"};
+function ringkasUrutan() {
+  const en = window.BAHASA === "en", u = urutanSaatIni();
+  const pakai = u.map((b, i) => b !== "lain" ? `band ${i + 1} = ${(en ? NAMA_BAND_EN : NAMA_BAND_AWAM)[b]}` : null).filter(Boolean);
+  return pakai.length ? `${en ? "Used" : "Dipakai"}: ${pakai.join(", ")}.` : "";
+}
+// Pratinjau warna: warna asli (merah-hijau-biru) dan inframerah (NIR-merah-hijau) dari citra pertama
+function perbaruiPratinjau() {
+  const c = citraPertama(), u = urutanSaatIni();
+  const no = b => u.indexOf(b) + 1;
+  if (!c || !no("red") || !no("green") || !no("blue")) { $("pratinjau").hidden = true; return; }
+  $("pratinjau").hidden = false;
+  const src = (r, g, b) => `/api/pratinjau_citra?token=${c.token}&rgb=${r},${g},${b}`;
+  const a = src(no("red"), no("green"), no("blue"));
+  if ($("pvAsli").getAttribute("src") !== a) { $("pvAsli").src = a; $("pvKet").textContent = "Memuat gambar…"; $("pvAsli").onload = () => $("pvKet").textContent = ""; }
+  $("pvNirW").hidden = !no("nir");
+  if (no("nir")) { const b = src(no("nir"), no("red"), no("green")); if ($("pvNir").getAttribute("src") !== b) $("pvNir").src = b; }
+}
+// Susunan lain: merah<->biru ditukar, lalu templat lain dengan jumlah band sama dengan berkas
+function calonSusunan() {
+  const n = jumlahBandCitra(), dasar = urutanSaatIni();
+  const tukar = dasar.map(b => b === "red" ? "blue" : b === "blue" ? "red" : b);
+  const calon = [{band: dasar, ket: "susunan awal"}, {band: tukar, ket: "merah dan biru ditukar"}];
+  Object.entries(S.templat).filter(([, t]) => t.band.length === n).forEach(([k, t]) => calon.push({band: t.band, templat: k, ket: t.nama}));
+  return calon.filter((x, i) => calon.findIndex(y => y.band.join() === x.band.join()) === i);
+}
+$("pvLain").onclick = () => {
+  if (!S.pvCalon || S.pvIdx === 0) S.pvCalon = calonSusunan();
+  const C = S.pvCalon;
+  if (C.length < 2) { $("pvKet").textContent = "Tidak ada susunan lain yang cocok dengan jumlah band berkas ini. Atur band sendiri pada pengaturan lanjutan."; $("lanjutanBand").open = true; return; }
+  S.pvIdx = ((S.pvIdx || 0) + 1) % C.length;
+  const x = C[S.pvIdx];
+  if (x.templat) { $("templat").value = x.templat; terapkanTemplat(); } else { isiBand(x.band.length, x.band); $("templat").value = "lainnya"; }
+  tulisDeteksi([`Mencoba susunan ${S.pvIdx + 1} dari ${C.length} (${x.ket}).`, ringkasUrutan()]);
+};
+$("pvYa").onclick = () => { $("pvKet").textContent = "✓ Terima kasih. Susunan band ini yang akan dipakai."; };
+
 function isiBand(n, isi) {
   $("urutBand").innerHTML = Array.from({length: n}, (_, i) => `<div class="urut"><span>Band ${i + 1}</span>
-    <select data-b="${i}">${BAND.map(b => `<option value="${b}" ${(isi?.[i] ?? "lain") === b ? "selected" : ""}>${b === "lain" ? "(tidak digunakan)" : b}</option>`).join("")}</select></div>`).join("");
+    <select data-b="${i}">${BAND.map(b => `<option value="${b}" ${(isi?.[i] ?? "lain") === b ? "selected" : ""}>${b === "lain" ? "(tidak digunakan)" : `${b} (${NAMA_BAND_AWAM[b]})`}</option>`).join("")}</select></div>`).join("");
   $("urutBand").querySelectorAll("select").forEach(s => s.onchange = () => { $("templat").value = "lainnya"; ketBand(); });
   $("atur").hidden = false;
   ketBand();
@@ -579,11 +723,12 @@ function ketBand() {
   if (n && t && t.band.length < n) pesan.push(`Citra memiliki ${n} band, sedangkan jenis citra ini menggunakan ${t.band.length} band; band ${t.band.length + 1}–${n} tidak digunakan.`);
   if (n && t && t.band.length > n) pesan.push(`⚠ Citra hanya memiliki ${n} band, sedangkan jenis citra ini memerlukan ${t.band.length} band. Pilih jenis citra lain atau atur urutan band secara manual.`);
   if (dobel.length) pesan.push(`⚠ Band yang ditetapkan lebih dari satu kali: ${[...new Set(dobel)].join(", ")}.`);
-  if (!pakai.includes("nir")) pesan.push("Tanpa band NIR, indeks vegetasi dihitung dari kanal tampak sehingga hasilnya kurang andal.");
+  if (!pakai.includes("nir")) pesan.push("Tanpa band inframerah dekat (NIR), tumbuhan lebih sulit dibedakan sehingga hasil peta kurang tepat.");
   $("iBand").textContent = pesan.join(" ");
   const sk = +$("skala").value;
   $("ringkasSkala").textContent = Math.abs(sk - 1 / 255) < 1e-6 ? "nilai 0–255 dibagi 255" : sk === 1e-4 && +$("offset").value === 0
     ? "nilai dibagi 10.000" : `× ${$("skala").value} + ${$("offset").value}`;
+  perbaruiPratinjau();
 }
 function terapkanTemplat() {
   const t = S.templat[$("templat").value];
@@ -597,7 +742,11 @@ function terapkanTemplat() {
   $("skala").value = t.skala; $("offset").value = t.offset;
   isiBand(n, t.band);
 }
-$("templat").onchange = terapkanTemplat;
+$("templat").onchange = () => {                 // pilihan di daftar lengkap -> tombol jenis ikut
+  const t = S.templat[$("templat").value];
+  S.jenis = t ? t.kelompok : "manual"; S.pvIdx = 0; gambarJenis(); terapkanTemplat();
+  tulisDeteksi([t ? t.nama : "", ringkasUrutan()]);
+};
 ["skala", "offset"].forEach(id => $(id).oninput = () => { $("templat").value = "lainnya"; ketBand(); });
 
 // ---- 3. Data pendukung ----
@@ -617,8 +766,7 @@ $("fLbs").onchange = e => unggahPendukung(e.target, "lbs", $("iLbs"), i => `✓ 
 // Poligon digitasi: satu isian per tahun citra (bentuk poligon berbeda setiap tahun).
 // Isian dibuat ulang setiap kali langkah 3 dibuka; unggahan tahun yang masih ada dipertahankan.
 function tahunProyek() {
-  const t = sumber() === "gee" ? [...document.querySelectorAll("#chTahun input:checked")].map(x => +x.value)
-    : S.baris.filter(Boolean).map(b => +b.tahun);
+  const t = sumber() === "gee" ? tahunGee() : S.baris.filter(Boolean).map(b => +b.tahun);
   return [...new Set(t)].sort((a, b) => a - b);
 }
 // Pemetaan kolom/nilai -> kelas: berkas tidak wajib berkolom "kelas". Server mengirim kolom kandidat,
@@ -761,8 +909,15 @@ function kumpulkan() {
     if (fs.length) d.aoi_geojson = {type: "FeatureCollection", features: fs};
   }
   if (gee) {
-    d.tahun = [...document.querySelectorAll("#chTahun input:checked")].map(x => +x.value);
-    if (!d.tahun.length) throw new Error("Langkah 1: pilih sekurang-kurangnya satu tahun.");
+    if (manualTahun()) {
+      d.tahun = tahunGee();
+      if (!d.tahun.length) throw new Error("Langkah 1: pilih sekurang-kurangnya satu tahun.");
+    } else {
+      const r = hitungRencana();
+      if (r.galat) throw new Error("Langkah 1: " + r.galat);
+      d.tahun = [r.awal, r.akhir];
+      d.rencana = {tahun_target: r.target, interval: r.interval};
+    }
   } else {
     const br = S.baris.filter(Boolean);
     if (!br.length || br.some(b => !b.utama)) throw new Error("Langkah 1: setiap tahun wajib memiliki citra utama.");
@@ -788,7 +943,9 @@ function rangkum() {
       : S.aoiMode === 4 ? (S.big ? `${S.big.info.n} wilayah · ${ha(S.big.info.luas_ha)} (batas BIG)` : "–") : `${drawn.getLayers().length} wilayah yang digambar`],
     ["Citra", sumber() === "gee" ? `Sentinel-2 otomatis (${NAMA_SUMBER[$("sumberData").value]})` : (S.templat[$("templat").value]?.nama || "citra unggahan (pengaturan manual)")],
     [sumber() === "unggah" ? "Sumber data pendukung" : "Sumber data", NAMA_SUMBER[$("sumberData").value]],
-    ["Tahun", th], ["LBS", sumberLbs() === "nasional" ? $("lbsNamaN").textContent : sumberLbs() === "unggah" ? (S.lbs ? "unggahan pengguna" : "belum diunggah") : "tidak digunakan"],
+    ["Tahun citra", th],
+    ...(d?.rencana ? [["Proyeksi sampai", `${d.rencana.tahun_target} (bertahap per ${d.rencana.interval} tahun)`]] : []),
+    ["LBS", sumberLbs() === "nasional" ? $("lbsNamaN").textContent : sumberLbs() === "unggah" ? (S.lbs ? "unggahan pengguna" : "belum diunggah") : "tidak digunakan"],
     ["Poligon digitasi", (() => { const t = Object.keys(polTerpakai()); return t.length ? `tahun ${t.join(", ")}` : "tidak ada"; })()],
     ["Metode", Object.keys(polTerpakai()).length ? "Gabungan (konsensus dan poligon latih)" : "Konsensus (akurasi tidak tersedia)"],
   ].map(([a, b]) => `<div><span>${a}</span><span>${esc(b)}</span></div>`).join("");
@@ -1358,7 +1515,7 @@ function isiLangkah(pilih) {
   const t0 = +$("prT0").value, t1 = +$("prT1").value, d = t1 - t0;
   pilih = pilih || +$("prLangkah").value || 2;
   if (!(d > 0)) { $("prLangkah").innerHTML = ""; return; }
-  $("prLangkah").innerHTML = [1, 2, 3].map(k => `<option value="${k}" ${k === pilih ? "selected" : ""}>${t1 + d * k}${k > 1 ? ` (bertahap: ${Array.from({length: k}, (_, i) => t1 + d * (i + 1)).join(", ")})` : ""}</option>`).join("");
+  $("prLangkah").innerHTML = [1, 2, 3, 4, 5, 6].map(k => `<option value="${k}" ${k === pilih ? "selected" : ""}>${t1 + d * k}${k > 1 ? ` (bertahap: ${Array.from({length: k}, (_, i) => t1 + d * (i + 1)).join(", ")})` : ""}</option>`).join("");
 }
 function tahunProy() {
   const t0 = +$("prT0").value, t1 = +$("prT1").value, n = +$("prLangkah").value;
@@ -1833,7 +1990,7 @@ function panelValidasi() {
       return `<td class="hm" style="background:${bg}">${fmt(v)}</td>`; }).join("")}</tr>`).join("");
     h += `<h5 style="margin-top:12px">a) Akurasi ${esc(A.label)} terhadap kondisi lapangan</h5><div class="kpis">
       <div class="kpi"><div class="l">Overall Accuracy</div><b>${fmt(A.OA, 1)}%</b><div class="d">CI95 ${fmt(A.OA_CI95[0], 1)}–${fmt(A.OA_CI95[1], 1)}%</div></div>
-      <div class="kpi"><div class="l">Kappa</div><b>${fmt(A.Kappa, 3)}</b><div class="d">${A.Kappa >= .8 ? "≥ 0,80" : "< 0,80"}</div></div>
+      <div class="kpi"><div class="l">Kappa</div><b>${fmt(A.Kappa, 2)}</b><div class="d">${A.Kappa >= .8 ? "≥ 0,80" : "< 0,80"}</div></div>
       <div class="kpi"><div class="l">Titik</div><b>${fmt(A.n)}</b><div class="d">${H.berbobot ? "dibobot luas" : "setiap titik setara"}</div></div></div>
       <div class="dua"><div><h5>Per kelas (%)</h5><table><tr><th>Kelas</th><th>n</th><th>Producer's</th><th>User's</th></tr>${pu}</table>
         <div class="hint">Producer's Accuracy: dari kondisi lapangan kelas itu, berapa persen terpetakan benar. User's Accuracy: dari yang dipetakan kelas itu, berapa persen benar di lapangan.</div></div>
@@ -1865,6 +2022,7 @@ async function rute() {
 addEventListener("hashchange", rute);
 (async () => {
   S.templat = await api("/api/templat");
+  S.kelompok = await api("/api/kelompok_citra"); gambarJenis(); terapkanJenis();
   const atur = await api("/api/pengaturan");
   S.geeProject = atur.gee_project || null;
   if (!S.geeProject) $("sumberData").value = "terbuka";       // server tanpa ID GEE -> sumber terbuka

@@ -13,6 +13,8 @@ API (JSON kecuali tile & unduh):
     PUT  /api/berkas?nama=<file>             unggah SATU file (isi = body mentah, dialirkan ke disk)
                                              -> {token, nama, ukuran, jenis, info}  (info = pratinjau)
     GET  /api/templat                        templat band citra unggahan
+    GET  /api/kelompok_citra                 tombol jenis citra (Sentinel-2, Landsat, ...) untuk pengguna awam
+    GET  /api/pratinjau_citra?token=&rgb=4,3,2   PNG kecil tiga band citra unggahan (cek susunan band)
     GET  /api/pengaturan                     ID project GEE, proyek demo
     GET  /api/proyek                         daftar proyek
     POST /api/cakupan                        {citra:[token..], aoi:token|null, aoi_geojson} -> irisan jejak
@@ -282,7 +284,8 @@ def buat_proyek_baru(d):
     poligon_tahun:{tahun: token} (satu berkas poligon digitasi per tahun; poligon_uji:token = format lama,
     satu berkas berkolom tahun),
     sumber_citra:"gee"|"unggah", citra:{berkas:{tahun:{musim:token}}, band:[..], skala, offset,
-    nodata, resolusi_m, sensor}}"""
+    nodata, resolusi_m, sensor}, rencana:{tahun_target, interval} (opsional; disimpan sebagai
+    rencana_proyeksi agar langkah 6 terisi otomatis)}"""
     tahun = sorted({int(t) for t in d.get("tahun") or []})
     if d.get("sumber_citra") == "unggah":
         tahun = sorted(int(t) for t in (d.get("citra") or {}).get("berkas", {}))
@@ -322,7 +325,13 @@ def buat_proyek_baru(d):
     else:
         poligon = _dari_token(d.get("poligon_uji"))
     aoi_desa = _dari_token(d.get("aoi_desa")) if d.get("aoi") else None     # batas desa BIG (opsional)
+    rencana = _rencana_proyeksi(d.get("rencana"), tahun)
     p, catatan = unggah.buat_dari_unggahan(INDUK, nama, tahun, aoi, gee, lbs, poligon, citra, nasional, sumber_data)
+    if rencana:                                                  # langkah 6 terisi otomatis dari rencana ini
+        f = p.folder / "proyek.yaml"
+        cfg = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+        cfg["rencana_proyeksi"] = rencana
+        f.write_text(yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8")
     if aoi_desa is not None:
         import geopandas as gpd
         gpd.read_file(aoi_desa).to_file(p.folder / "batas_desa.gpkg", driver="GPKG")
@@ -341,6 +350,21 @@ def buat_proyek_baru(d):
                 shutil.move(str(f), str(tujuan))
             shutil.rmtree(SINGGAH / tk, ignore_errors=True)
     return {"id": p.folder.name, "catatan": catatan}
+
+
+def _rencana_proyeksi(r, tahun):
+    """{tahun_target, interval} dari langkah 1 -> {tahun_target, interval, tahun_awal, tahun_akhir, langkah} atau None.
+    Periode kalibrasi = dua tahun citra terakhir; langkah = (target - tahun akhir) / interval."""
+    if not r or not r.get("tahun_target"):
+        return None
+    target, interval = int(r["tahun_target"]), int(r.get("interval") or 5)
+    akhir = max(tahun)
+    awal = akhir - interval
+    langkah = (target - akhir) / interval
+    if awal not in tahun or langkah != int(langkah) or not 1 <= langkah <= proyeksi.LANGKAH_MAKS:
+        raise ValueError(f"Rencana proyeksi {target} dengan interval {interval} tahun tidak cocok dengan tahun citra "
+                         f"{', '.join(map(str, tahun))}. Muat ulang halaman lalu pilih kembali tahun proyeksi.")
+    return {"tahun_target": target, "interval": interval, "tahun_awal": awal, "tahun_akhir": akhir, "langkah": int(langkah)}
 
 
 def _validasi_berkas(p):
@@ -510,6 +534,7 @@ def detail(p):
     d["sumber_data"] = p.cfg.get("sumber_data", "gee")
     d["sumber_terbuka"] = _json_file(p.data / "sumber_terbuka.json") if p.terbuka else None
     d["citra"] = p.cfg.get("citra")
+    d["rencana_proyeksi"] = p.cfg.get("rencana_proyeksi")
     d["lbs_sumber"] = p.cfg.get("lbs_sumber") or ("LBS (unggahan)" if p.lbs else None)
     d["batas_desa_big"] = (p.folder / "batas_desa.gpkg").exists()
     d["proyeksi"] = {"ada": (proyeksi.folder_keluaran(p) / "proyeksi.json").exists(),
@@ -813,6 +838,14 @@ class Penangan(BaseHTTPRequestHandler):
             return self._kirim(batas_big.daftar(q.get("tingkat", ""), json.loads(q.get("induk") or "{}")))
         if bag[1:] == ["templat"]:
             return self._kirim(unggah.TEMPLAT)
+        if bag[1:] == ["kelompok_citra"]:
+            return self._kirim(unggah.KELOMPOK)
+        if bag[1:] == ["pratinjau_citra"]:            # gambar kecil 3 band citra unggahan (cek susunan band)
+            rgb = [int(x) for x in q.get("rgb", "1,2,3").split(",")][:3]
+            if len(rgb) != 3:
+                raise ValueError("Parameter rgb berisi tiga nomor band.")
+            return self._kirim(unggah.pratinjau_png(_dari_token(q.get("token")), rgb), "image/png",
+                               extra={"Cache-Control": "max-age=300"})
         if bag[1:] == ["pengaturan"]:
             ln = ATUR["lbs_nasional"] or {}
             return self._kirim({"gee_project": ATUR["gee_project"], "demo_proyek": ATUR["demo_proyek"],

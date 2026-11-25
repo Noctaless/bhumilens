@@ -40,39 +40,64 @@
     <label>Nama proyek</label><input id="nama" placeholder="Contoh: Kabupaten Klungkung">
     <label>Citra yang akan diklasifikasi</label>
     <label class="radio"><input type="radio" name="sumber" value="gee" checked>
-      <span><b>Sentinel-2 otomatis</b><br><small>Direkomendasikan. Citra diambil sesuai wilayah yang ditentukan pada langkah 2, berupa komposit musim kemarau dan musim hujan dengan resolusi 10 m serta penyaringan awan.</small></span></label>
+      <span><b>Citra satelit otomatis (Sentinel-2)</b><br><small>Disarankan. Anda tidak perlu menyiapkan citra: sistem mengambil sendiri citra satelit untuk wilayah Anda, sudah dibersihkan dari awan, dengan detail 10 meter.</small></span></label>
     <label class="radio"><input type="radio" name="sumber" value="unggah">
-      <span><b>Citra milik pengguna</b><br><small>Berkas GeoTIFF dari berbagai sensor, antara lain Sentinel, Landsat, PlanetScope, SPOT, foto udara, dan drone RGB. Wilayah analisis mengikuti cakupan citra.</small></span></label>
+      <span><b>Citra milik Anda sendiri</b><br><small>Unggah berkas citra (GeoTIFF), misalnya dari Sentinel, Landsat, PlanetScope, SPOT, foto udara, atau drone. Wilayah yang dianalisis mengikuti cakupan citra.</small></span></label>
     <div id="sGee">
-      <label>Tahun</label><div class="chips" id="chTahun"></div>
-      <div class="hint">Pilih dua tahun atau lebih untuk analisis perubahan. Data tersedia mulai tahun 2016.</div>
+      <div id="otoTahun">
+        <div class="row"><div><label>Proyeksi sampai tahun</label><select id="thTarget"></select></div>
+          <div><label>Jarak antartahun (interval)</label><select id="thInterval">
+            <option value="5" selected>5 tahun (disarankan)</option><option value="4">4 tahun</option><option value="3">3 tahun</option></select></div></div>
+        <div id="iRencana" class="info"></div>
+        <div class="catatan-awam">
+          <b>Mengapa jaraknya 5 tahun?</b>
+          <p>Lahan berubah pelan-pelan: sawah menjadi rumah atau toko butuh waktu. Dengan jarak 5 tahun, perubahannya sudah cukup banyak sehingga terlihat jelas dari satelit dan pola pertumbuhannya bisa dipelajari dengan baik.</p>
+          <p>Jarak 3 atau 4 tahun tetap bisa dipakai, tetapi perubahannya lebih sedikit, sehingga lebih mudah tertukar dengan kekeliruan kecil pada peta. Jarak lebih dari 5 tahun belum bisa dipilih karena citra Sentinel-2 baru tersedia sejak 2016.</p>
+        </div>
+      </div>
+      <details id="dtManual"><summary class="hint">Pengaturan lanjutan: pilih sendiri tahun citra</summary>
+        <label class="radio" style="margin-top:6px"><input type="checkbox" id="pakaiManual">
+          <span><b>Saya ingin memilih tahun citra sendiri</b><br><small>Pilihan tahun proyeksi di atas tidak dipakai. Tahun proyeksi diatur nanti pada langkah 6.</small></span></label>
+        <div class="chips" id="chTahun"></div>
+        <div class="hint">Pilih dua tahun atau lebih untuk melihat perubahan. Citra tersedia mulai tahun 2016.</div>
+      </details>
     </div>
     <div id="sUnggah" hidden>
       <div id="baris"></div>
       <button class="ghost" id="bTambahTahun" style="margin-top:6px">+ Tambah tahun</button>
-      <label>Jenis citra (menentukan urutan band dan skala nilai piksel)</label><select id="templat"></select>
-      <div id="atur" hidden>
-        <label>Urutan band pada berkas</label>
-        <div id="urutBand"></div>
-        <div id="iBand" class="hint"></div>
-        <details id="lanjutan"><summary class="hint">Pengaturan lanjutan: konversi nilai piksel (<span id="ringkasSkala"></span>)</summary>
+      <label>Jenis citra Anda</label>
+      <div class="hint" style="margin-top:0">Pilih sesuai asal citra. Bila tidak tahu, pilih "Saya tidak tahu": sistem akan menebak dari isi berkas, lalu Anda cukup memeriksa gambar pratinjaunya.</div>
+      <div id="jenisCitra" class="jenis-citra"></div>
+      <div id="iDeteksi" class="info"></div>
+      <div id="pratinjau" class="pratinjau" hidden>
+        <div class="gambar"><figure><img id="pvAsli" alt=""><figcaption>Warna asli</figcaption></figure>
+          <figure id="pvNirW"><img id="pvNir" alt=""><figcaption>Inframerah (tumbuhan tampak merah)</figcaption></figure></div>
+        <div class="tanya"><b>Apakah gambar warna asli terlihat wajar?</b> Sawah dan pepohonan tampak hijau, atap dan jalan tampak abu-abu atau cokelat, laut tampak biru gelap.</div>
+        <div class="aksi"><button class="ghost kecil" id="pvYa">Ya, sudah wajar</button><button class="ghost kecil" id="pvLain">Belum, coba susunan lain</button></div>
+        <div id="pvKet" class="hint"></div>
+      </div>
+      <details id="lanjutanBand"><summary class="hint">Pengaturan lanjutan: atur band sendiri (untuk yang paham band citra)</summary>
+        <label>Jenis citra (daftar lengkap)</label><select id="templat"></select>
+        <div id="atur" hidden>
+          <label>Urutan band pada berkas</label>
+          <div id="urutBand"></div>
+          <div id="iBand" class="hint"></div>
+          <label>Konversi nilai piksel (<span id="ringkasSkala"></span>)</label>
           <div class="row"><div><label>Skala</label><input id="skala" type="number" step="any" value="0.0001"></div>
             <div><label>Offset</label><input id="offset" type="number" step="any" value="0"></div></div>
-          <div class="hint">Skala dan offset mengonversi nilai piksel pada berkas menjadi reflektan (0–1) yang
-            digunakan model, dengan rumus: reflektan = nilai piksel × skala + offset. Nilai ini terisi otomatis
-            sesuai jenis citra. Ubah hanya apabila citra menggunakan satuan lain; rujuk metadata atau
-            dokumentasi penyedia citra.</div>
-        </details>
-      </div>
+          <div class="hint">Nilai piksel diubah menjadi pantulan cahaya (0 sampai 1) dengan rumus: nilai × skala + offset.
+            Nilai ini terisi otomatis sesuai jenis citra; ubah hanya bila Anda tahu satuan citranya.</div>
+        </div>
+      </details>
       <label>Resolusi kerja</label><select id="resolusi">
         <option value="">Sesuai resolusi asli citra</option><option value="2">2 m</option><option value="5">5 m</option>
         <option value="10">10 m</option><option value="30">30 m</option></select>
-      <div class="hint">Resolusi yang lebih kasar mempercepat proses dan memperkecil ukuran data. Pilihan akan disesuaikan setelah citra diunggah.</div>
+      <div class="hint">Angka lebih besar = proses lebih cepat, tetapi detail peta berkurang. Pilihan menyesuaikan setelah citra diunggah.</div>
       <div id="iCitra" class="info"></div>
     </div>
-    <label id="lblSumberData">Sumber citra Sentinel-2 dan data pendukung</label>
+    <label id="lblSumberData">Tempat mengambil citra</label>
     <select id="sumberData">
-      <option value="gee">Google Earth Engine (direkomendasikan)</option>
+      <option value="gee">Google Earth Engine (disarankan)</option>
       <option value="terbuka">Sumber terbuka tanpa akun (Microsoft Planetary Computer)</option>
     </select>
     <div id="iSumberData" class="hint"></div>

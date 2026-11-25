@@ -49,3 +49,6 @@ nama tombol di keterangan EN harus sama dengan kamus `web/i18n.js`.
   rekam dengan tiruan layanan (batas_big._minta diganti pembaca batas desa BIG lokal); video 2026-11-18 direkam
   dengan tiruan berisi data desa BIG Bali (Sarbagita) dan daftar 38 provinsi.
 - Video 09 (uji akurasi) memakai proyek demo; tidak menekan tombol yang menimpa hasil demo.
+
+## Catatan 2026-11-25
+- Langkah 1 berubah (tahun target + interval; tombol jenis citra + pratinjau warna): video 02 dan 04 direkam ulang; video 05 memakai tahun manual 2016/2021 (`#pakaiManual`) sebelum perekaman.

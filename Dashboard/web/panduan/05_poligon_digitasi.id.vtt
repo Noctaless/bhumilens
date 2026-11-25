@@ -1,41 +1,41 @@
 WEBVTT
 
 1
-00:00:00.017 --> 00:00:09.092
+00:00:00.000 --> 00:00:09.067
 Poligon digitasi manual membuat peta lebih tepat dan memungkinkan akurasi diukur. Isiannya ada di langkah 3, satu isian untuk setiap tahun citra.
 
 2
-00:00:09.092 --> 00:00:19.099
+00:00:09.067 --> 00:00:19.081
 Belum punya poligon? Unduh templat poligon latih dan uji dalam format Shapefile (.zip) atau GeoPackage. Kolom kelas dan peran sudah berupa pilihan, dan warna kelas langsung tampil di QGIS.
 
 3
-00:00:19.099 --> 00:00:26.182
+00:00:19.081 --> 00:00:26.173
 Cara menyiapkan poligon dijelaskan di bagian ini.
 
 4
-00:00:26.182 --> 00:00:33.440
+00:00:26.173 --> 00:00:33.425
 Unggah berkas poligon tahun 2021 pada isiannya. Format berkas bebas: GeoPackage, GeoJSON, atau shapefile dalam .zip.
 
 5
-00:00:33.440 --> 00:00:39.515
+00:00:33.425 --> 00:00:39.500
 Poligon tampil di peta dengan warna kelasnya. Pilih kolom yang berisi kelas; di sini kolom Lahan.
 
 6
-00:00:39.515 --> 00:00:48.717
+00:00:39.500 --> 00:00:48.697
 Nilai yang dikenali, seperti Air, Bangunan, Hutan, dan Sawah, langsung dipadankan dengan kelas 1–4. Nilai lain seperti Awan otomatis tidak dipakai.
 
 7
-00:00:48.717 --> 00:00:53.786
+00:00:48.697 --> 00:00:53.760
 Padanan setiap nilai dapat diubah bila perlu; warna poligon di peta ikut berubah.
 
 8
-00:00:53.786 --> 00:00:59.913
+00:00:53.760 --> 00:00:59.899
 Pemeriksaan otomatis memberi peringatan, misalnya bila jumlah poligon sebuah kelas kurang dari 30.
 
 9
-00:00:59.913 --> 00:01:09.357
+00:00:59.899 --> 00:01:09.335
 Ulangi untuk tahun 2016. Bila kolom peran kosong, poligon dibagi otomatis: sekitar 70% melatih model, sekitar 30% hanya dipakai untuk mengukur akurasi.
 
 10
-00:01:09.357 --> 00:01:16.378
+00:01:09.335 --> 00:01:16.365
 Pada ringkasan, metode berubah menjadi Gabungan: sampel otomatis ditambah poligon latih Anda.
