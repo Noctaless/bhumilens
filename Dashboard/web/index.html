@@ -147,32 +147,8 @@
     <label class="radio"><input type="radio" name="lbs" value="tidak">
       <span><b>Tanpa LBS</b><br><small>Sampel sawah hanya dari Dynamic World.</small></span></label>
     <div id="iLbs" class="info"></div>
-    <label>Poligon digitasi manual (opsional, satu berkas per tahun)</label>
-    <div class="hint">Setiap tahun memiliki poligon digitasinya sendiri, sehingga tersedia satu isian untuk setiap tahun citra. Format berkas bebas: setelah diunggah, Anda cukup memilih kolom yang berisi kelas dan memeriksa padanan setiap nilainya (misalnya "Sawah" → kelas 4). Sebagian poligon (±70%) digunakan untuk melatih model sehingga peta menjadi lebih tepat; sisanya (±30%) <b>hanya</b> digunakan untuk mengukur akurasi.</div>
-    <div class="unduh-templat"><b>Unduh templat poligon latih dan uji:</b>
-      <a class="btn ghost kecil" href="templat_poligon_digitasi_shp.zip" download>Shapefile (.zip)</a>
-      <a class="btn ghost kecil" href="templat_poligon_digitasi.gpkg" download>GeoPackage (.gpkg)</a>
-      <div class="hint" style="margin-top:4px">Kolom kelas (1–4) dan peran (latih = melatih model, uji = hanya mengukur akurasi, kosong = dibagi otomatis 70:30) sudah berupa pilihan, dan warna kelas sudah diatur saat dibuka di QGIS.</div></div>
-    <details class="defkelas"><summary class="hint">Belum punya poligon? Cara menyiapkannya</summary>
-      <ol class="hint langkah-pol">
-        <li>Unduh templat di atas lalu buka di QGIS (untuk Shapefile, ekstrak dulu zip-nya lalu buka berkas .shp).</li>
-        <li>Tampilkan citra resolusi tinggi sebagai acuan (Google Satellite atau Esri World Imagery) pada tahun yang sama dengan citra.</li>
-        <li>Aktifkan mode edit, lalu gambar poligon kecil (±20 × 20 m sampai 1 ha) di area yang <b>seragam</b>: satu poligon hanya berisi satu kelas.</li>
-        <li>Sebar poligon ke seluruh wilayah kajian, minimal 30 poligon per kelas. Jangan menumpuk di satu lokasi yang mudah.</li>
-        <li>Isi kolom <code>peran</code> bila Anda ingin menentukan sendiri poligon uji (sebaiknya di lokasi berbeda dari poligon latih); biarkan kosong agar dibagi otomatis.</li>
-        <li>Simpan, lalu unggah pada isian tahun yang sesuai: .gpkg langsung, atau Shapefile yang di-zip kembali (semua berkas .shp, .shx, .dbf, .prj). Untuk tahun lain, salin templat dan ulangi.</li>
-      </ol>
-    </details>
-    <div id="polTahun"></div>
-    <details class="defkelas"><summary class="hint">Definisi kode kelas 1–4</summary>
-    <table class="kelas">
-      <tr><th>Kode</th><th>Kelas</th><th>Cakupan</th></tr>
-      <tr><td>1</td><td><i class="sw" style="background:#3987e5"></i> Badan Air</td><td>Sungai, danau, waduk, serta tambak dan empang.</td></tr>
-      <tr><td>2</td><td><i class="sw" style="background:#e66767"></i> Lahan Terbangun</td><td>Bangunan, jalan, dan permukaan yang diperkeras.</td></tr>
-      <tr><td>3</td><td><i class="sw" style="background:#1f9a1f"></i> Vegetasi Tertutup</td><td>Hutan, mangrove, dan perkebunan monokultur bertajuk rapat (tidak termasuk pekarangan).</td></tr>
-      <tr><td>4</td><td><i class="sw" style="background:#e6a300"></i> Sawah dan Vegetasi/Lahan Terbuka</td><td>Sawah pada semua fase (tergenang, vegetatif, panen, bera), tegalan atau ladang, semak, rumput, tanah terbuka, pasir, serta pekarangan dan kebun campur di sekitar permukiman.</td></tr>
-    </table>
-    </details>
+    <label>Poligon digitasi (latih dan uji)</label>
+    <div class="hint" style="margin-top:0">Tidak perlu disiapkan sekarang. Setelah Anda klik <b>Buat proyek dan jalankan</b> dan citra selesai diunduh, di langkah 4 akan muncul tombol <b>Unduh bahan digitasi</b> (citra proyek warna asli, templat poligon, dan petunjuk). Gambar poligon di atas citra tersebut, lalu unggah di tempat yang sama; klasifikasi diulang tanpa mengunduh ulang citra.</div>
     <div id="e3" class="err"></div>
     <div style="margin-top:12px"><button data-buka="c4">Lanjut</button></div>
   </div></div>
@@ -184,6 +160,32 @@
     <div id="tahapan"></div>
     <details><summary class="hint">Catatan proses (log)</summary><pre id="lg"></pre></details>
     <div id="e4" class="err"></div>
+    <div id="polProyek" class="pol-proyek" hidden>
+      <label>Poligon digitasi (latih dan uji)</label>
+      <div id="polKet" class="hint" style="margin-top:0"></div>
+      <div id="polAda"></div>
+      <button class="ghost kecil" id="bBahan">Unduh bahan digitasi</button>
+      <details class="defkelas"><summary class="hint">Cara menggambar poligon dengan bahan ini</summary>
+        <ol class="hint langkah-pol">
+          <li>Ekstrak berkas .zip, lalu buka citra warna asli tahun yang akan didigitasi di QGIS. Citra ini sama dengan yang dipakai untuk membuat peta, termasuk musim dan awannya.</li>
+          <li>Buka juga peta confidence (bila ada). Lokasi bernilai rendah adalah tempat model ragu; utamakan poligon di lokasi seperti ini dan di lokasi yang terlihat salah pada peta.</li>
+          <li>Buka templat, gambar poligon kecil (±20 × 20 m sampai 1 ha) di area yang seragam, lalu isi kolom kelas 1–4. Minimal 30 poligon per kelas, tersebar di seluruh wilayah.</li>
+          <li>Unggah satu berkas per tahun di bawah ini, lalu klik tombol simpan.</li>
+        </ol>
+      </details>
+      <details class="defkelas"><summary class="hint">Definisi kode kelas 1–4</summary>
+    <table class="kelas">
+      <tr><th>Kode</th><th>Kelas</th><th>Cakupan</th></tr>
+      <tr><td>1</td><td><i class="sw" style="background:#3987e5"></i> Badan Air</td><td>Sungai, danau, waduk, serta tambak dan empang.</td></tr>
+      <tr><td>2</td><td><i class="sw" style="background:#e66767"></i> Lahan Terbangun</td><td>Bangunan, jalan, dan permukaan yang diperkeras.</td></tr>
+      <tr><td>3</td><td><i class="sw" style="background:#1f9a1f"></i> Vegetasi Tertutup</td><td>Hutan, mangrove, dan perkebunan monokultur bertajuk rapat (tidak termasuk pekarangan).</td></tr>
+      <tr><td>4</td><td><i class="sw" style="background:#e6a300"></i> Sawah dan Vegetasi/Lahan Terbuka</td><td>Sawah pada semua fase (tergenang, vegetatif, panen, bera), tegalan atau ladang, semak, rumput, tanah terbuka, pasir, serta pekarangan dan kebun campur di sekitar permukiman.</td></tr>
+    </table>
+    </details>
+      <div id="polTahunProyek"></div>
+      <button id="bSimpanPol" disabled>Simpan poligon dan jalankan ulang klasifikasi</button>
+      <div id="ePol" class="err"></div>
+    </div>
   </div></div>
 
   <div class="card closed" id="c6" hidden><h3 data-tg="c6"><em>6</em><span>Proyeksi lahan terbangun</span></h3><div class="bd">

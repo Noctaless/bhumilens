@@ -346,3 +346,10 @@ a.lk.tb:hover { border-color: var(--ac); color: var(--tx); }
 .pratinjau .tanya { margin-top: 6px; color: var(--mut); }
 .pratinjau .tanya b { color: var(--tx); }
 .pratinjau .aksi { display: flex; gap: 6px; margin-top: 6px; }
+/* Poligon digitasi untuk proyek yang sudah ada (kartu 4, 2026-12-01) */
+.pol-proyek { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+.pol-proyek #bBahan { margin: 8px 0 2px; }
+.pol-proyek #bSimpanPol { margin-top: 10px; width: 100%; }
+.pol-ada { display: flex; gap: 8px; align-items: center; font-size: 12.5px; margin: 4px 0; }
+.pol-ada .sp { flex: 1; }
+.pol-ada.dihapus span:first-child { text-decoration: line-through; opacity: .6; }

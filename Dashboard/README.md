@@ -151,7 +151,7 @@ Catatan: semua proses memakai akun/kuota GEE dan laptop pemilik server; proyek r
   sawah/semak, dll.; `unggah.info_poligon`, `KATA_KELAS`); pengguna memeriksa/mengubah per nilai, poligon
   tampil berwarna di peta, dan pemeriksaan otomatis memberi peringatan (kelas kosong, < 10/30 poligon,
   poligon < 100 m², di luar wilayah). Pemetaan dikirim sebagai `poligon_tahun: {th: {token, kolom, peta}}`.
-  Templat siap pakai (tombol unduh di langkah 3): `web/templat_poligon_digitasi.gpkg` dan `web/templat_poligon_digitasi_shp.zip`
+  Templat siap pakai (ikut dalam paket "Unduh bahan digitasi" di langkah 4): `web/templat_poligon_digitasi.gpkg` dan `web/templat_poligon_digitasi_shp.zip`
   (Shapefile + .qml + PETUNJUK.txt), EPSG:4326, kolom `kelas` (ValueMap 1–4 + warna), `peran` (latih/uji/kosong = 70:30 otomatis),
   `catatan`. Dibuat ulang dengan `tools/buat_templat_poligon.py` (gaya diambil dari layer_styles gpkg).
   Langkah 7 = **Uji akurasi**: A titik uji acak dari citra (isian pelabel → `POST /api/proyek/<id>/titik_uji/hitung`, kunci titik uji

@@ -259,6 +259,48 @@ def siapkan_poligon_uji(p, sumber):
     return out, len(g), per
 
 
+def perbarui_poligon(p, sumber=None, hapus=()):
+    """Poligon digitasi untuk proyek yang SUDAH ada (digambar setelah citra proyek tersedia).
+    sumber = {tahun: berkas | (berkas, aturan)}: poligon tahun itu DIGANTI; tahun lain dipertahankan.
+    hapus = tahun yang poligonnya dibuang. Menulis data/poligon_uji.gpkg + proyek.yaml (poligon_uji),
+    lalu klasifikasi berikutnya otomatis memakai metode gabungan (klasifikasi.metode)."""
+    import geopandas as gpd
+    import pandas as pd
+    crs = p.grid()["crs"]
+    ganti = {int(t) for t in (sumber or {})} | {int(t) for t in hapus}
+    lama = None
+    if p.poligon_uji and p.poligon_uji.exists():
+        lama = gpd.read_file(p.poligon_uji).to_crs(crs)
+        lama = lama[~lama.tahun.astype(int).isin(ganti)].drop(columns="id", errors="ignore")
+    bagian = [lama] if lama is not None and len(lama) else []
+    if sumber:
+        g = gabung_poligon(sumber, p.tahun).drop(columns="id")
+        peran = g["peran"].astype(str).str.strip().str.lower() if "peran" in g.columns else None
+        acak = bagi_peran(g)
+        g["peran"] = acak if peran is None else peran.where(peran.isin(["latih", "uji"]), acak)
+        bagian.append(g.to_crs(crs))
+    f_yaml = p.folder / "proyek.yaml"
+    cfg = yaml.safe_load(f_yaml.read_text(encoding="utf-8")) or {}
+    out = p.data / "poligon_uji.gpkg"
+    if bagian:
+        g = gpd.GeoDataFrame(pd.concat(bagian, ignore_index=True), crs=crs)
+        g["tahun"] = g.tahun.astype(int)
+        g = g.sort_values("tahun", kind="stable").reset_index(drop=True)
+        g.insert(0, "id", g.tahun * 10000 + g.groupby("tahun").cumcount() + 1)
+        g = g[["id", "kelas", "tahun", "peran", "geometry"]]
+        out.unlink(missing_ok=True)
+        g.to_file(out, driver="GPKG")
+        cfg["poligon_uji"] = "data/poligon_uji.gpkg"
+        per = g.groupby(["tahun", "peran"]).size().unstack(fill_value=0).to_dict("index")
+    else:
+        out.unlink(missing_ok=True)
+        cfg["poligon_uji"] = None
+        g, per = [], {}
+    f_yaml.write_text("# Pengaturan proyek. Nilai yang tidak ditulis memakai bawaan di engine/proyek.py (BAGIAN 1).\n"
+                      + yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    return len(g), {int(k): {kk: int(vv) for kk, vv in v.items()} for k, v in per.items()}
+
+
 # =============================================================================
 # Citra milik pengguna (sumber_citra = "unggah")
 # -----------------------------------------------------------------------------

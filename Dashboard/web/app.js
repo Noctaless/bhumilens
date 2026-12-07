@@ -80,7 +80,6 @@ document.querySelectorAll("[data-dasar]").forEach(b => b.onclick = () => {
 // Kartu & langkah
 // -----------------------------------------------------------------------------
 function buka(id) {
-  if (id === "c3") isiPolTahun();
   document.querySelectorAll("aside .card:not(#cProyek)").forEach(c => c.classList.toggle("closed", c.id !== id));
   langkah(+id.slice(1));
 }
@@ -508,7 +507,7 @@ function terapkanSumberData() {
       + (t ? "tanpa akun" : "memerlukan akun Google Earth Engine") + ")."
       + (!t && S.geeProject === null ? " <b>Akun Google Earth Engine belum diatur di server ini.</b>" : "")
     : t
-    ? "Tanpa akun. Prosesnya lebih lambat untuk wilayah yang luas, dan caranya sedikit berbeda dari Google Earth Engine, sehingga sebaiknya ketepatannya diperiksa dengan poligon uji (langkah 3)."
+    ? "Tanpa akun. Prosesnya lebih lambat untuk wilayah yang luas, dan caranya sedikit berbeda dari Google Earth Engine, sehingga sebaiknya ketepatannya diperiksa dengan poligon uji (langkah 4, setelah citra terunduh)."
     : "Cara yang sudah diuji ketepatannya. Memerlukan akun Google Earth Engine yang diatur di berkas pengaturan.yaml."
       + (S.geeProject === null ? " <b>Akun Google Earth Engine belum diatur di server ini.</b>" : "");
 }
@@ -847,36 +846,38 @@ function teksPol(r, t) {
   const ket = th.length > 1 ? ` · hanya poligon bertahun ${t} yang digunakan` : "";
   return [`✓ ${r.nama} · ${n} · kolom ${i.kolom_poligon.kelas}${ket} · ${i.peran ? "pembagian latih/uji mengikuti kolom peran" : "dibagi otomatis: 70% latih dan 30% uji per kelas"}`, "info"];
 }
-function isiPolTahun() {
-  const th = tahunProyek();
-  if (!th.length) { $("polTahun").innerHTML = `<div class="hint">Tentukan tahun citra pada langkah 1 terlebih dahulu.</div>`; return; }
-  $("polTahun").innerHTML = th.map(t => `<div class="thn"><div class="kepala"><b>Tahun ${t}</b><span class="sp"></span>
-      <button class="ghost kecil" data-hapus="${t}" title="Hapus poligon tahun ini" ${S.pol[t] ? "" : "hidden"}>✕</button></div>
+// w = wadah isian di kartu 4 proyek: poligon ditambahkan setelah citra proyek terunduh
+function isiPolTahun(w) {
+  const th = w.tahun, W = w.wadah, P = w.simpan;
+  if (!th.length) { W.innerHTML = `<div class="hint">Tentukan tahun citra pada langkah 1 terlebih dahulu.</div>`; return; }
+  W.innerHTML = th.map(t => `<div class="thn"><div class="kepala"><b>Tahun ${t}</b><span class="sp"></span>
+      <button class="ghost kecil" data-hapus="${t}" title="Hapus poligon tahun ini" ${P[t] ? "" : "hidden"}>✕</button></div>
     <input type="file" accept=".gpkg,.geojson,.json,.zip" data-th="${t}"><div data-ip="${t}"></div></div>`).join("");
   const tulis = t => {
-    const el = $("polTahun").querySelector(`[data-ip="${t}"]`), r = S.pol[t];
+    const el = W.querySelector(`[data-ip="${t}"]`), r = P[t];
     if (!r) { el.className = "hint"; el.textContent = "Belum ada poligon untuk tahun ini."; }
     else {
       const [m, kls] = statusPol(r, t);
       el.className = "";
       el.innerHTML = `<div class="${kls}">${esc(m)}</div>` + (r.info.poligon && r.aturan ? htmlPetaPol(r, t) : "");
     }
-    $("polTahun").querySelector(`[data-hapus="${t}"]`).hidden = !r;
+    W.querySelector(`[data-hapus="${t}"]`).hidden = !r;
+    w.ubah?.();
   };
   th.forEach(tulis);
-  $("polTahun").querySelectorAll("input[type=file]").forEach(inp => inp.onchange = async () => {
-    const t = +inp.dataset.th, f = inp.files[0], el = $("polTahun").querySelector(`[data-ip="${t}"]`); if (!f) return;
-    el.className = "info"; el.textContent = "Mengunggah…"; $("e3").textContent = "";
+  W.querySelectorAll("input[type=file]").forEach(inp => inp.onchange = async () => {
+    const t = +inp.dataset.th, f = inp.files[0], el = W.querySelector(`[data-ip="${t}"]`); if (!f) return;
+    el.className = "info"; el.textContent = "Mengunggah…"; w.err.textContent = "";
     try {
-      S.pol[t] = await unggahFile(f, p => el.textContent = `Mengunggah… ${p}%`, "poligon");
-      S.pol[t].aturan = aturanAwal(S.pol[t]); tulis(t); pratinjauPol(S.pol[t], true);
+      P[t] = await unggahFile(f, p => el.textContent = `Mengunggah… ${p}%`, "poligon");
+      P[t].aturan = aturanAwal(P[t]); tulis(t); pratinjauPol(P[t], true);
     }
-    catch (err) { delete S.pol[t]; tulis(t); $("e3").textContent = err.message; }
+    catch (err) { delete P[t]; tulis(t); w.err.textContent = err.message; }
     inp.value = "";
   });
   // Pemetaan: ganti kolom -> saran ulang untuk kolom itu; ganti kelas satu nilai -> perbarui pemeriksaan & peta
-  $("polTahun").onchange = e => {
-    const el = e.target, t = +(el.dataset.kol || el.dataset.nilai), r = S.pol[t];
+  W.onchange = e => {
+    const el = e.target, t = +(el.dataset.kol || el.dataset.nilai), r = P[t];
     if (!r || !(el.dataset.kol || el.dataset.nilai)) return;
     if (el.dataset.kol) {
       const ki = r.info.poligon.kolom.find(k => k.kolom === el.value);
@@ -884,21 +885,15 @@ function isiPolTahun() {
     } else r.aturan.peta[el.dataset.v] = +el.value;
     tulis(t); pratinjauPol(r, false);
   };
-  $("polTahun").onclick = e => { const t = e.target.dataset?.lihat; if (t) pratinjauPol(S.pol[+t], true); };
-  $("polTahun").querySelectorAll("[data-hapus]").forEach(b => b.onclick = () => {
-    const t = +b.dataset.hapus; delete S.pol[t]; tulis(t); pratinjauPol(null); });
+  W.onclick = e => { const t = e.target.dataset?.lihat; if (t) pratinjauPol(P[+t], true); };
+  W.querySelectorAll("[data-hapus]").forEach(b => b.onclick = () => {
+    const t = +b.dataset.hapus; delete P[t]; tulis(t); pratinjauPol(null); });
 }
-const polTerpakai = () => Object.fromEntries(Object.entries(S.pol)
-  .filter(([t, r]) => tahunProyek().includes(+t) && statusPol(r, +t)[1] !== "err")
-  .map(([t, r]) => [t, r.aturan ? {token: r.token, kolom: r.aturan.kolom, peta: r.aturan.peta} : r.token]));
-
 // ---- 4. Jalankan ----
 function kumpulkan() {
   const d = {nama: $("nama").value.trim(), sumber_citra: sumber(), sumber_data: $("sumberData").value, lbs_sumber: sumberLbs(),
-    lbs: sumberLbs() === "unggah" ? S.lbs?.token : null, poligon_tahun: polTerpakai()};
+    lbs: sumberLbs() === "unggah" ? S.lbs?.token : null};
   if (sumberLbs() === "unggah" && !S.lbs) throw new Error("Langkah 3: unggah berkas LBS, atau pilih LBS Nasional.");
-  const polSalah = Object.entries(S.pol).filter(([t, r]) => tahunProyek().includes(+t) && statusPol(r, +t)[1] === "err").map(([t]) => t);
-  if (polSalah.length) throw new Error(`Langkah 3: berkas poligon digitasi tahun ${polSalah.join(", ")} belum sesuai; ganti atau hapus berkasnya.`);
   const gee = d.sumber_citra === "gee";
   if (S.aoiMode === 1) { if (!S.aoi && gee) throw new Error("Langkah 2: unggah berkas batas wilayah."); if (S.aoi) d.aoi = S.aoi.token; }
   if (S.aoiMode === 4) { if (!S.big && gee) throw new Error("Langkah 2: pilih wilayah administrasi BIG, lalu klik Ambil batas.");
@@ -946,8 +941,7 @@ function rangkum() {
     ["Tahun citra", th],
     ...(d?.rencana ? [["Proyeksi sampai", `${d.rencana.tahun_target} (bertahap per ${d.rencana.interval} tahun)`]] : []),
     ["LBS", sumberLbs() === "nasional" ? $("lbsNamaN").textContent : sumberLbs() === "unggah" ? (S.lbs ? "unggahan pengguna" : "belum diunggah") : "tidak digunakan"],
-    ["Poligon digitasi", (() => { const t = Object.keys(polTerpakai()); return t.length ? `tahun ${t.join(", ")}` : "tidak ada"; })()],
-    ["Metode", Object.keys(polTerpakai()).length ? "Gabungan (konsensus dan poligon latih)" : "Konsensus (akurasi tidak tersedia)"],
+    ["Poligon digitasi", "ditambahkan setelah citra terunduh"],
   ].map(([a, b]) => `<div><span>${a}</span><span>${esc(b)}</span></div>`).join("");
 }
 $("bRun").onclick = async () => {
@@ -985,7 +979,7 @@ function modeBaru() {
   S.prData = null; S.lapAktif = null; $("c6").hidden = true; $("tabProy").hidden = true; $("lyProy").hidden = true;
   S.maksBaru = 1; S.langkah = 1;
   $("c7").hidden = true; $("tabVal").hidden = true; VA.hasil = null; VA.dTampil = false; if (VA.ly) { map.removeLayer(VA.ly); VA.ly = null; } if (VA.lyD) { map.removeLayer(VA.lyD); VA.lyD = null; }
-  $("cProyek").hidden = true;
+  $("cProyek").hidden = true; $("polProyek").hidden = true; PP.id = null;
   ["c1", "c2", "c3"].forEach(id => $(id).hidden = false);
   $("bRun").textContent = "Buat proyek dan jalankan"; $("bRun").disabled = false;
   $("pb").style.width = "0"; $("pm").textContent = "Proses belum dimulai."; $("tahapan").innerHTML = ""; $("lg").textContent = "";
@@ -995,6 +989,63 @@ function modeBaru() {
   if (lyJejak) { map.removeLayer(lyJejak); lyJejak = null; }
   $("pilihProyek").value = ""; buka("c1");
 }
+
+// ---- Poligon digitasi untuk proyek yang sudah ada: digambar di atas citra proyek, lalu klasifikasi diulang ----
+const PP = {pol: {}, hapus: new Set(), id: null};
+function polProyekSiap() {
+  const ok = Object.entries(PP.pol).filter(([t, r]) => statusPol(r, +t)[1] !== "err");
+  return {kirim: Object.fromEntries(ok.map(([t, r]) => [t, r.aturan ? {token: r.token, kolom: r.aturan.kolom, peta: r.aturan.peta} : r.token])),
+    salah: Object.keys(PP.pol).length - ok.length};
+}
+function aturTombolPol() {
+  const {kirim, salah} = polProyekSiap(), jalan = S.proyek?.proses?.status === "berjalan";
+  $("bSimpanPol").disabled = jalan || salah > 0 || (!Object.keys(kirim).length && !PP.hapus.size);
+  $("bSimpanPol").textContent = Object.keys(kirim).length || ![...PP.hapus].length
+    ? "Simpan poligon dan jalankan ulang klasifikasi" : "Hapus poligon dan jalankan ulang klasifikasi";
+}
+function panelPolProyek(d) {
+  const tampil = d.proses?.status === "berjalan" ? !!d.citra_lengkap : !!d.citra_ada;
+  $("polProyek").hidden = !tampil;
+  if (!tampil) return;
+  if (PP.id !== d.id) { PP.pol = {}; PP.hapus = new Set(); PP.id = d.id; }
+  const pol = d.poligon?.tahun || {}, jalan = d.proses?.status === "berjalan";
+  $("polKet").innerHTML = jalan && !d.ada_hasil
+    ? "Citra sudah terunduh. Unduh bahan digitasi sekarang dan mulai menggambar poligon di QGIS sambil menunggu peta pertama selesai. Poligon dapat diunggah setelah proses ini selesai."
+    : !Object.keys(pol).length
+    ? "Peta proyek ini dibuat tanpa poligon digitasi (metode konsensus), sehingga akurasinya belum terukur. Unduh bahan digitasi, gambar poligon di QGIS di atas citra yang sama dengan yang dipakai peta ini, lalu unggah di bawah. Citra tidak diunduh ulang, sehingga proses ulangnya jauh lebih cepat."
+    : "Poligon yang diunggah untuk satu tahun menggantikan poligon tahun tersebut; poligon tahun lain tetap dipakai. Citra tidak diunduh ulang.";
+  $("polAda").innerHTML = Object.entries(pol).map(([t, n]) => `<div class="pol-ada${PP.hapus.has(+t) ? " dihapus" : ""}">
+      <span>Tahun ${t}: ${fmt(n.latih)} poligon latih, ${fmt(n.uji)} poligon uji</span><span class="sp"></span>
+      <button class="ghost kecil" data-hapuspol="${t}"${jalan ? " disabled" : ""}>${PP.hapus.has(+t) ? "Batal hapus" : "Hapus"}</button></div>`).join("") +
+    (d.poligon?.perlu_jalankan_ulang && !jalan ? `<div class="peringatan-basi">Poligon diperbarui setelah peta terakhir dibuat. Klik Jalankan ulang klasifikasi agar peta memakai poligon ini.</div>` : "");
+  $("polAda").querySelectorAll("[data-hapuspol]").forEach(b => b.onclick = () => {
+    const t = +b.dataset.hapuspol; PP.hapus.has(t) ? PP.hapus.delete(t) : PP.hapus.add(t); panelPolProyek(S.proyek); });
+  $("bSimpanPol").hidden = jalan;                   // saat proses berjalan: hanya unduh bahan digitasi
+  if (jalan) $("polTahunProyek").innerHTML = "";
+  else isiPolTahun({wadah: $("polTahunProyek"), tahun: d.tahun, simpan: PP.pol, err: $("ePol"), ubah: aturTombolPol});
+  aturTombolPol();
+}
+$("bSimpanPol").onclick = async () => {
+  const {kirim} = polProyekSiap();
+  $("ePol").textContent = ""; $("bSimpanPol").disabled = true;
+  try {
+    await api(`/api/proyek/${S.proyek.id}/poligon`, {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({poligon_tahun: kirim, hapus: [...PP.hapus], jalankan: true})});
+    PP.pol = {}; PP.hapus = new Set(); pratinjauPol(null);
+    $("polAda").innerHTML = `<div class="info">Poligon tersimpan. Klasifikasi sedang dijalankan ulang tanpa mengunduh ulang citra.</div>`;
+    $("polTahunProyek").innerHTML = "";
+    pantau(S.proyek.id);
+  } catch (e) { $("ePol").textContent = e.message; aturTombolPol(); }
+};
+$("bBahan").onclick = async () => {
+  $("unduh").classList.add("show");
+  if (U.job) return;
+  $("udIsi").innerHTML = `<div class="hint">Bahan digitasi berisi citra warna asli setiap tahun dan musim (sama dengan citra yang dipakai peta), peta confidence, templat poligon, dan petunjuk singkat. Menyiapkan citra dapat memakan waktu beberapa menit untuk wilayah yang luas.</div>`;
+  $("udTotal").innerHTML = ""; $("udMulai").disabled = true;
+  $("udProg").hidden = false; $("udBar").style.width = "0"; $("udTeks").textContent = "Menyiapkan bahan digitasi…";
+  try { U.job = (await api(`/api/proyek/${S.proyek.id}/bahan_digitasi`, {method: "POST"})).job; pantauUnduh(); }
+  catch (e) { $("udTeks").innerHTML = `<span class="err">✕ ${esc(e.message)}</span>`; }
+};
 
 async function bukaProyek(id) {
   clearTimeout(S.poll); clearTimeout(S.poll2);
@@ -1013,11 +1064,13 @@ async function bukaProyek(id) {
     ["Band", d.sumber_citra === "unggah" ? c.band.join(", ") : "blue–swir2 · musim kemarau dan hujan"],
     ["LBS", d.lbs ? (d.lbs_sumber || "ada") : "tidak digunakan"], ["Poligon digitasi", d.poligon_uji ? "ada" : "tidak ada"],
     ["Metode", d.metode === "gabungan" ? "Gabungan (konsensus dan poligon latih)" : "Konsensus"],
-  ].map(([a, b]) => `<div><span>${a}</span><span>${esc(b)}</span></div>`).join("");
+  ].map(([a, b]) => `<div><span>${a}</span><span>${esc(b)}</span></div>`).join("") +
+    (d.poligon_uji ? "" : `<div><span></span><span><a href="#" id="kePol">Tambahkan poligon digitasi di langkah 4</a></span></div>`);
+  $("kePol")?.addEventListener("click", e => { e.preventDefault(); buka("c4"); $("polProyek").scrollIntoView({behavior: "smooth"}); });
   $("rangkum").innerHTML = "";
   buka("c4");
   const aoi = await api(`/api/proyek/${d.id}/aoi`); tampilAoi(aoi);
-  tampilProses(d);
+  tampilProses(d); panelPolProyek(d);
   $("c6").hidden = !(d.ada_hasil && d.tahun.length >= 2);
   if (!$("c6").hidden) await muatProyeksiAman(d.id, true);
   if (d.ada_hasil) await tampilHasil(d); else { $("legend").classList.remove("show"); $("dock").classList.remove("show"); }
@@ -1055,6 +1108,8 @@ async function pantau(id) {
   if (!S.proyek || S.proyek.id !== id) return;
   const d = await api(`/api/proyek/${id}`); S.proyek = d;
   tampilProses(d);
+  if (d.proses.status !== "berjalan" || ($("polProyek").hidden && d.citra_lengkap)) panelPolProyek(d);
+  else if (!$("polProyek").hidden) aturTombolPol();
   $("lg").textContent = (await api(`/api/proyek/${id}/log`)).log.split("\n").slice(-60).join("\n");
   if (d.proses.status === "berjalan") S.poll = setTimeout(() => pantau(id), 2500);
   else {
@@ -1243,7 +1298,7 @@ function pasangPilWc() {
   });
 }
 function panelAkurasi(a, wc) {
-  if (!a) { $("pA").innerHTML = `<div class="kosong">Akurasi terukur belum tersedia karena proyek ini tidak memiliki poligon uji. Unggah poligon digitasi manual (langkah 3) untuk mengukurnya.</div>`
+  if (!a) { $("pA").innerHTML = `<div class="kosong">Akurasi terukur belum tersedia karena proyek ini tidak memiliki poligon uji. Tambahkan poligon digitasi di langkah 4 untuk mengukurnya.</div>`
       + htmlKesesuaian(wc, false) + tautanTitikUji(); pasangPilWc(); muatTitikUji(); return; }
   const T = Object.keys(a);
   const gambar = t => {

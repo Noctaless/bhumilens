@@ -22,6 +22,9 @@ API (JSON kecuali tile & unduh):
     POST /api/proyek                         buat proyek (JSON, lihat buat_proyek_baru)
     GET  /api/proyek/<id>                    info + status proses + QC
     POST /api/proyek/<id>/jalankan           unduh GEE -> klasifikasi (latar belakang)
+    POST /api/proyek/<id>/poligon            {poligon_tahun:{tahun:{token,kolom,peta}}, hapus:[tahun], jalankan:bool}
+                                             poligon digitasi untuk proyek yang sudah ada (+ klasifikasi ulang, citra tidak diunduh ulang)
+    POST /api/proyek/<id>/bahan_digitasi     citra warna asli + templat + petunjuk -> {job} (pantau lewat /api/zip/<job>)
     GET  /api/proyek/<id>/statistik|akurasi|kesesuaian|aoi|log   (kesesuaian = perkiraan vs ESA WorldCover)
     GET  /api/proyek/<id>/titik?lon=&lat=    kelas & confidence di satu titik (+ proyeksi bila ada)
     PUT  /api/berkas?nama=<file>&jenis=rbi|rtrw|lp2b   unggah RBI / RTRW / LP2B untuk proyeksi (pratinjau)
@@ -523,6 +526,76 @@ def _proyek(pid):
     return Proyek(f)
 
 
+def _ringkas_poligon(p):
+    """{tahun: {latih, uji}} poligon digitasi proyek + apakah lebih baru dari peta klasifikasi (perlu jalankan ulang)."""
+    if not (p.poligon_uji and p.poligon_uji.exists()):
+        return None
+    import geopandas as gpd
+    g = gpd.read_file(p.poligon_uji, ignore_geometry=True)
+    per = {int(th): {"latih": int((x.peran == "latih").sum()), "uji": int((x.peran == "uji").sum())}
+           for th, x in g.groupby("tahun")}
+    peta = [p.output / "1_hasil" / f"klasifikasi_{th}.tif" for th in p.tahun]
+    baru = any(f.exists() for f in peta) and p.poligon_uji.stat().st_mtime > max(f.stat().st_mtime for f in peta if f.exists())
+    return {"tahun": per, "perlu_jalankan_ulang": bool(baru)}
+
+
+def simpan_poligon(p, d):
+    """Poligon digitasi untuk proyek yang sudah ada (POST /api/proyek/<id>/poligon).
+    d = {poligon_tahun: {tahun: {token, kolom, peta}}, hapus: [tahun]}: tahun yang diunggah diganti,
+    tahun di hapus dibuang, tahun lain tetap. Lalu (jalankan=true) klasifikasi diulang tanpa unduh ulang citra."""
+    if p.folder.name in PROSES:
+        raise ValueError("Proses proyek ini masih berjalan. Tunggu sampai selesai sebelum mengganti poligon.")
+    aturan = {int(th): (v if isinstance(v, dict) else {"token": v}) for th, v in (d.get("poligon_tahun") or {}).items() if v}
+    luar = sorted(set(aturan) - set(p.tahun))
+    if luar:
+        raise ValueError(f"Poligon digitasi diunggah untuk tahun {luar} yang tidak termasuk tahun citra proyek.")
+    sumber = {th: (_dari_token(v["token"]), {"kolom": v.get("kolom"), "peta": v.get("peta")}) if v.get("kolom")
+              else _dari_token(v["token"]) for th, v in sorted(aturan.items())}
+    if any(v is None or (isinstance(v, tuple) and v[0] is None) for v in sumber.values()):
+        raise ValueError("Berkas poligon tidak ditemukan di server. Unggah ulang berkasnya.")
+    hapus = [int(t) for t in d.get("hapus") or []]
+    if not sumber and not hapus:
+        raise ValueError("Belum ada poligon yang diunggah.")
+    n, per = unggah.perbarui_poligon(p, sumber, hapus)
+    for th in p.tahun:                     # akurasi lama tidak berlaku lagi (06 menulis ulang untuk tahun yang masih berpoligon uji)
+        (p.output / "1_hasil" / f"akurasi_poligon_{th}.xlsx").unlink(missing_ok=True)
+        (p.output / "2_cek" / "uji_poligon" / f"poligon_dinilai_{th}.gpkg").unlink(missing_ok=True)
+    simpan = p.folder / "unggahan"
+    simpan.mkdir(exist_ok=True)
+    jam = time.strftime("%Y%m%d_%H%M")
+    for th, v in aturan.items():                                  # berkas asli disimpan (bukti & bisa diproses ulang)
+        tk = v["token"]
+        if (SINGGAH / tk).exists():
+            for f in filter(_berkas_unggahan, (SINGGAH / tk).iterdir()):
+                shutil.move(str(f), str(simpan / f"poligon_{th}_{jam}_{f.name}"))
+            shutil.rmtree(SINGGAH / tk, ignore_errors=True)
+    p = Proyek(p.folder)
+    jalan = bool(d.get("jalankan")) and mulai_proses(p)
+    return {"ok": True, "jumlah": n, "per_tahun": per, "berjalan": jalan}
+
+
+def mulai_bahan_digitasi(p):
+    """Citra warna asli + templat + petunjuk (+ confidence) -> zip lewat mekanisme unduhan pilihan."""
+    import bahan_digitasi
+    if not any(p.citra(th, mu).exists() for th in p.tahun for mu in p.musim):
+        raise ValueError("Citra proyek belum tersedia. Jalankan langkah 4 sampai unduhan citra selesai.")
+    ZIP_DIR.mkdir(parents=True, exist_ok=True)
+    job = uuid.uuid4().hex[:12]
+    s = ZIP_JOB[job] = {"status": "menyusun", "proyek": p.folder.name, "byte_total": 0, "byte_selesai": 0, "jumlah": 0,
+                        "mulai": time.time(), "sekarang": "menyiapkan citra warna asli",
+                        "nama_unduh": f"{p.folder.name}_bahan_digitasi.zip"}
+
+    def kerja():
+        try:
+            berkas = bahan_digitasi.siapkan(p.folder, kabar=lambda t: s.update(sekarang=t))
+            s.update(byte_total=sum((p.folder / r).stat().st_size for r in berkas), jumlah=len(berkas), mulai=time.time())
+            _susun_zip(job, p, berkas)
+        except Exception as e:                                      # noqa: BLE001
+            s.update(status="gagal", galat=str(e), selesai=time.time())
+    threading.Thread(target=kerja, daemon=True).start()
+    return {"job": job, **status_zip(job)}
+
+
 def detail(p):
     from klasifikasi import metode
     d = hasil.info(p)
@@ -530,6 +603,9 @@ def detail(p):
     d["unduhan"] = _json_file(p.data / "status_unduh.json")
     d["klasifikasi"] = _json_file(p.output / "status_klasifikasi.json")
     d["metode"] = metode(p)
+    d["poligon"] = _ringkas_poligon(p)
+    d["citra_ada"] = any(p.citra(th, mu).exists() for th in p.tahun for mu in p.musim)
+    d["citra_lengkap"] = all(p.citra(th, mu).exists() for th in p.tahun for mu in p.musim)
     d["sumber_citra"] = p.cfg.get("sumber_citra", "gee")
     d["sumber_data"] = p.cfg.get("sumber_data", "gee")
     d["sumber_terbuka"] = _json_file(p.data / "sumber_terbuka.json") if p.terbuka else None
@@ -594,6 +670,7 @@ GRUP_BERKAS = [
     ("proyeksi", "Hasil proyeksi", "Peta proyeksi per skenario dan tahun serta rekapitulasinya.", "output/proyeksi/1_hasil", "*", False, True),
     ("proyeksi_cek", "Pemeriksaan proyeksi", "Peta kesesuaian, penghambat, dan faktor pendorong.", "output/proyeksi/2_cek", "*", True, False),
     ("proyeksi_proses", "Proses proyeksi", "Model, faktor, dan data Open Buildings.", "output/proyeksi/3_proses", "*", True, False),
+    ("bahan_digitasi", "Bahan digitasi poligon", "Citra warna asli per tahun, templat, dan petunjuk untuk menggambar poligon di QGIS.", "output/bahan_digitasi", "*", False, False),
     ("titik_uji", "Titik uji akurasi", "Titik acak per kelas untuk dilabeli dari citra resolusi tinggi.", "output/titik_uji_akurasi", "*", False, False),
     ("validasi", "Validasi lapangan", "Titik validasi untuk tim lapangan, akurasi peta, dan validasi proyeksi.", "output/validasi_lapangan", "*", True, True),
     ("citra", "Citra satelit", "Komposit citra per tahun dan musim.", "data", "citra_*.tif", False, False),
@@ -685,6 +762,18 @@ def status_zip(job):
 # =============================================================================
 # BAGIAN 4: Penangan HTTP
 # =============================================================================
+
+def _tanpa_nan(x):
+    """NaN/Infinity -> null: JSON.parse di peramban menolak NaN (mis. jarak_desain_m tanpa berkas titik desain)."""
+    if isinstance(x, float):
+        return None if (x != x or x in (float("inf"), float("-inf"))) else x
+    if isinstance(x, dict):
+        return {k: _tanpa_nan(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_tanpa_nan(v) for v in x]
+    return x
+
+
 class Penangan(BaseHTTPRequestHandler):
     server_version = "BhumiLens/2.0"
 
@@ -694,7 +783,7 @@ class Penangan(BaseHTTPRequestHandler):
 
     def _kirim(self, isi, tipe="application/json", kode=200, extra=None):
         if not isinstance(isi, (bytes, bytearray)):
-            isi = json.dumps(isi, ensure_ascii=False).encode()
+            isi = json.dumps(_tanpa_nan(isi), ensure_ascii=False).encode()
             tipe = "application/json; charset=utf-8"
         self.send_response(kode)
         self.send_header("Content-Type", tipe)
@@ -942,6 +1031,11 @@ class Penangan(BaseHTTPRequestHandler):
         if len(bag) == 4 and bag[:2] == ["api", "proyek"] and bag[3] == "zip":
             n = int(self.headers.get("Content-Length", 0))
             return self._kirim(mulai_zip(_proyek(bag[2]), json.loads(self.rfile.read(n) or b"{}")))
+        if len(bag) == 4 and bag[:2] == ["api", "proyek"] and bag[3] == "poligon":
+            n = int(self.headers.get("Content-Length", 0))
+            return self._kirim(simpan_poligon(_proyek(bag[2]), json.loads(self.rfile.read(n) or b"{}")))
+        if len(bag) == 4 and bag[:2] == ["api", "proyek"] and bag[3] == "bahan_digitasi":
+            return self._kirim(mulai_bahan_digitasi(_proyek(bag[2])))
         if len(bag) == 4 and bag[:2] == ["api", "proyek"] and bag[3] == "jalankan":
             if not mulai_proses(_proyek(bag[2])):
                 return self._galat("proses proyek ini masih berjalan", 409)
