@@ -1,5 +1,5 @@
 {
- "dibuat": "2026-11-25",
+ "dibuat": "2026-12-07",
  "video": [
   {
    "id": "01_mengenal",
@@ -134,13 +134,13 @@
     "en": "Use a boundary file (GeoPackage, GeoJSON, KML, zipped shapefile), or pick a province, regency/city, district, and village from BIG administrative boundaries."
    },
    "durasi": {
-    "id": 76.2,
-    "en": 75.1
+    "id": 93.7,
+    "en": 76.4
    },
    "bab": {
     "id": [
      {
-      "t": 0,
+      "t": 0.1,
       "teks": "Unggah batas wilayah"
      },
      {

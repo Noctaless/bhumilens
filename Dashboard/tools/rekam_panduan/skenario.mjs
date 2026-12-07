@@ -160,7 +160,12 @@ const SKENARIO = {
     await r.cap("Pilih provinsi, lalu centang satu atau beberapa kabupaten/kota.", "Choose a province, then tick one or more regencies/cities.");
     await r.pilih("#bigProv", "Bali", 300);
     await r.tunggu("document.querySelector('#bigKab input[type=checkbox]')", 60000); await sleep(400);
-    for (const k of ["Badung", "Kota Denpasar"]) await r.klik(`#bigKab input[value="${k}"]`, {jeda: 500});
+    for (const k of ["Badung", "Kota Denpasar"]) {     // daftar punya guliran sendiri: gulir pilihan ke tampilan dulu
+      await r.js(`document.querySelector('#bigKab input[value="${k}"]').closest('label').scrollIntoView({behavior: "smooth", block: "nearest"})`);
+      await sleep(600);
+      await r.klik(`#bigKab input[value="${k}"]`, {jeda: 500});
+    }
+    await r.tunggu(`[...document.querySelectorAll('#bigKab input:checked')].map(c => c.value).sort().join() === 'Badung,Kota Denpasar'`, 5000);
     await r.tunggu("document.querySelector('#bigKec input[type=checkbox]')", 60000); await sleep(400);
     await r.cap("Kecamatan dan desa bersifat opsional. Kosongkan untuk mengambil seluruh kabupaten/kota; kotak Cari membantu bila daftarnya panjang.",
       "Districts and villages are optional. Leave them empty to take the whole regency/city; the Search box helps with long lists.");

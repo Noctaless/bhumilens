@@ -52,3 +52,11 @@ nama tombol di keterangan EN harus sama dengan kamus `web/i18n.js`.
 
 ## Catatan 2026-11-25
 - Langkah 1 berubah (tahun target + interval; tombol jenis citra + pratinjau warna): video 02 dan 04 direkam ulang; video 05 memakai tahun manual 2016/2021 (`#pakaiManual`) sebelum perekaman.
+
+## Catatan 2026-12-07
+- Layanan BIG asli sudah terjangkau dari laptop: video 03 direkam ulang tanpa tiruan (Badung + Kota Denpasar,
+  2 wilayah, 52.342 ha, 105 desa). Cache daftar provinsi tiruan dipindah keluar dari `batas_big/daftar/`.
+- Skenario 03: pilihan kabupaten digulir ke tampilan daftar (`scrollIntoView`) sebelum diklik; tanpa itu klik ke
+  "Kota Denpasar" (di bawah batas daftar) mengenai "Pilih semua" sehingga seluruh Bali terpilih.
+- Video 05 (poligon digitasi) masih menampilkan unggah poligon di langkah 3; sejak 1 Des poligon diunggah dari
+  panel langkah 4 ("Unduh bahan digitasi") -> perlu skenario baru.

@@ -1,45 +1,45 @@
 WEBVTT
 
 1
-00:00:00.012 --> 00:00:05.833
+00:00:00.027 --> 00:00:05.843
 Instead of drawing, the study area can come from a boundary file, such as regency boundaries.
 
 2
-00:00:05.833 --> 00:00:13.525
+00:00:05.843 --> 00:00:13.535
 In step 2, choose Upload a boundary and select the file. Accepted formats: GeoPackage, GeoJSON, KML, or a zipped shapefile.
 
 3
-00:00:13.525 --> 00:00:21.403
+00:00:13.535 --> 00:00:21.424
 The boundary appears on the map. Each feature becomes one area; the number of areas, total size, and UTM zone are shown below.
 
 4
-00:00:21.403 --> 00:00:28.389
+00:00:21.424 --> 00:00:28.404
 Hover over an area to see its name. Classification results will be summarised per area.
 
 5
-00:00:28.389 --> 00:00:31.840
+00:00:28.404 --> 00:00:31.844
 Any coordinate system works; processing is done in UTM.
 
 6
-00:00:31.840 --> 00:00:41.853
+00:00:31.844 --> 00:00:41.848
 No file needed: choose Choose an administrative boundary (BIG). Official boundaries from the Indonesian Geospatial Information Agency are fetched from the internet, for Indonesia only.
 
 7
-00:00:41.853 --> 00:00:47.016
+00:00:41.848 --> 00:00:48.365
 Choose a province, then tick one or more regencies/cities.
 
 8
-00:00:47.016 --> 00:00:54.708
+00:00:48.365 --> 00:00:56.053
 Districts and villages are optional. Leave them empty to take the whole regency/city; the Search box helps with long lists.
 
 9
-00:00:54.708 --> 00:01:01.907
+00:00:56.053 --> 00:01:03.253
 The summary unit sets how areas are split for area summaries and projection rates. Per regency/city is recommended.
 
 10
-00:01:01.907 --> 00:01:11.346
+00:01:03.253 --> 00:01:12.701
 Click Get boundary. The boundary appears on the map with the number of villages and their boundary status; fetched boundaries are cached for next time.
 
 11
-00:01:11.346 --> 00:01:15.053
+00:01:12.701 --> 00:01:16.415
 Click Next to continue.
