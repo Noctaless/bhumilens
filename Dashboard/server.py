@@ -65,6 +65,8 @@ if (DASAR / "pengaturan.yaml").exists():
 # Mode berbagi (Bagikan_Dashboard.bat): host diganti lewat variabel lingkungan BHUMI_HOST=0.0.0.0
 ATUR["host"] = os.environ.get("BHUMI_HOST", ATUR["host"])
 ATUR["port"] = int(os.environ.get("BHUMI_PORT", ATUR["port"]))
+# Folder proyek lain (mis. perekam video panduan memakai salinan proyek agar demo tidak berubah)
+ATUR["folder_proyek"] = os.environ.get("BHUMI_PROYEK", ATUR["folder_proyek"])
 INDUK = (DASAR / ATUR["folder_proyek"]).resolve()
 INDUK.mkdir(parents=True, exist_ok=True)
 # File unggahan sebelum proyek dibuat. Sengaja di luar folder proyek: folder proyek disinkronkan

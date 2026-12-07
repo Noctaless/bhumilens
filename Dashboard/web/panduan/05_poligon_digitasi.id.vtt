@@ -1,41 +1,49 @@
 WEBVTT
 
 1
-00:00:00.000 --> 00:00:09.067
-Poligon digitasi manual membuat peta lebih tepat dan memungkinkan akurasi diukur. Isiannya ada di langkah 3, satu isian untuk setiap tahun citra.
+00:00:00.048 --> 00:00:09.624
+Poligon digitasi manual membuat peta lebih tepat dan memungkinkan akurasi diukur. Poligon ditambahkan di langkah 4, setelah citra proyek selesai diunduh.
 
 2
-00:00:09.067 --> 00:00:19.081
-Belum punya poligon? Unduh templat poligon latih dan uji dalam format Shapefile (.zip) atau GeoPackage. Kolom kelas dan peran sudah berupa pilihan, dan warna kelas langsung tampil di QGIS.
+00:00:09.624 --> 00:00:18.322
+Peta proyek ini dibuat tanpa poligon, sehingga akurasinya belum terukur. Poligon digambar di atas citra yang sama dengan yang dipakai peta.
 
 3
-00:00:19.081 --> 00:00:26.173
-Cara menyiapkan poligon dijelaskan di bagian ini.
+00:00:18.322 --> 00:00:27.959
+Klik Unduh bahan digitasi. Isinya citra warna asli setiap tahun dan musim, peta confidence, templat poligon, dan petunjuk singkat, dalam satu berkas .zip.
 
 4
-00:00:26.173 --> 00:00:33.425
-Unggah berkas poligon tahun 2021 pada isiannya. Format berkas bebas: GeoPackage, GeoJSON, atau shapefile dalam .zip.
+00:00:27.959 --> 00:00:36.161
+Untuk wilayah luas, penyiapan dapat memakan beberapa menit. Jendela ini boleh ditutup; unduhan dimulai otomatis begitu berkas siap.
 
 5
-00:00:33.425 --> 00:00:39.500
-Poligon tampil di peta dengan warna kelasnya. Pilih kolom yang berisi kelas; di sini kolom Lahan.
+00:00:36.161 --> 00:00:45.227
+Langkah menggambar poligon di QGIS dijelaskan di bagian ini. Utamakan lokasi bernilai confidence rendah dan lokasi yang terlihat salah pada peta.
 
 6
-00:00:39.500 --> 00:00:48.697
-Nilai yang dikenali, seperti Air, Bangunan, Hutan, dan Sawah, langsung dipadankan dengan kelas 1–4. Nilai lain seperti Awan otomatis tidak dipakai.
+00:00:45.227 --> 00:00:52.482
+Unggah berkas poligon tahun 2021 pada isiannya. Format berkas bebas: GeoPackage, GeoJSON, atau shapefile dalam .zip.
 
 7
-00:00:48.697 --> 00:00:53.760
-Padanan setiap nilai dapat diubah bila perlu; warna poligon di peta ikut berubah.
+00:00:52.482 --> 00:00:58.559
+Poligon tampil di peta dengan warna kelasnya. Pilih kolom yang berisi kelas; di sini kolom Lahan.
 
 8
-00:00:53.760 --> 00:00:59.899
-Pemeriksaan otomatis memberi peringatan, misalnya bila jumlah poligon sebuah kelas kurang dari 30.
+00:00:58.559 --> 00:01:07.759
+Nilai yang dikenali, seperti Air, Bangunan, Hutan, dan Sawah, langsung dipadankan dengan kelas 1–4. Nilai lain seperti Awan otomatis tidak dipakai.
 
 9
-00:00:59.899 --> 00:01:09.335
-Ulangi untuk tahun 2016. Bila kolom peran kosong, poligon dibagi otomatis: sekitar 70% melatih model, sekitar 30% hanya dipakai untuk mengukur akurasi.
+00:01:07.759 --> 00:01:12.828
+Padanan setiap nilai dapat diubah bila perlu; warna poligon di peta ikut berubah.
 
 10
-00:01:09.335 --> 00:01:16.365
-Pada ringkasan, metode berubah menjadi Gabungan: sampel otomatis ditambah poligon latih Anda.
+00:01:12.828 --> 00:01:18.954
+Pemeriksaan otomatis memberi peringatan, misalnya bila jumlah poligon sebuah kelas kurang dari 30.
+
+11
+00:01:18.954 --> 00:01:28.394
+Ulangi untuk tahun 2016. Bila kolom peran kosong, poligon dibagi otomatis: sekitar 70% melatih model, sekitar 30% hanya dipakai untuk mengukur akurasi.
+
+12
+00:01:28.394 --> 00:01:39.605
+Klik Simpan poligon dan jalankan ulang klasifikasi. Citra tidak diunduh ulang, sehingga prosesnya jauh lebih cepat. Metode menjadi Gabungan dan akurasi peta dapat diukur.

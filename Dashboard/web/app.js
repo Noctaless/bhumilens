@@ -190,6 +190,7 @@ function hitungUnduh() {
     const g = d.querySelector("input[data-grup]");
     g.checked = on.length === semua.length; g.indeterminate = on.length > 0 && on.length < semua.length;
   });
+  if ($("udMulai").hidden) return;                 // jendela bahan digitasi: tanpa daftar pilihan berkas
   const p = pilihanUnduh(), total = p.reduce((s, b) => s + b.ukuran, 0);
   $("udMulai").disabled = !p.length || !!U.job;
   if (!p.length) { $("udTotal").innerHTML = "Belum ada berkas yang dipilih."; return; }
@@ -204,7 +205,7 @@ async function bukaUnduh() {
   if (!S.proyek) return;
   $("unduh").classList.add("show");
   if (U.job) return;                              // pengemasan sebelumnya masih berjalan: tampilkan progresnya
-  $("udProg").hidden = true; $("udTotal").innerHTML = "";
+  $("udProg").hidden = true; $("udTotal").innerHTML = ""; $("udMulai").hidden = false;
   $("udIsi").innerHTML = `<div class="hint">Memuat daftar berkas…</div>`;
   try {
     U.grup = (await api(`/api/proyek/${S.proyek.id}/berkas`)).grup;
@@ -1041,7 +1042,7 @@ $("bBahan").onclick = async () => {
   $("unduh").classList.add("show");
   if (U.job) return;
   $("udIsi").innerHTML = `<div class="hint">Bahan digitasi berisi citra warna asli setiap tahun dan musim (sama dengan citra yang dipakai peta), peta confidence, templat poligon, dan petunjuk singkat. Menyiapkan citra dapat memakan waktu beberapa menit untuk wilayah yang luas.</div>`;
-  $("udTotal").innerHTML = ""; $("udMulai").disabled = true;
+  $("udTotal").innerHTML = ""; $("udMulai").disabled = true; $("udMulai").hidden = true;
   $("udProg").hidden = false; $("udBar").style.width = "0"; $("udTeks").textContent = "Menyiapkan bahan digitasi…";
   try { U.job = (await api(`/api/proyek/${S.proyek.id}/bahan_digitasi`, {method: "POST"})).job; pantauUnduh(); }
   catch (e) { $("udTeks").innerHTML = `<span class="err">✕ ${esc(e.message)}</span>`; }

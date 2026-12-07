@@ -60,3 +60,8 @@ nama tombol di keterangan EN harus sama dengan kamus `web/i18n.js`.
   "Kota Denpasar" (di bawah batas daftar) mengenai "Pilih semua" sehingga seluruh Bali terpilih.
 - Video 05 (poligon digitasi) masih menampilkan unggah poligon di langkah 3; sejak 1 Des poligon diunggah dari
   panel langkah 4 ("Unduh bahan digitasi") -> perlu skenario baru.
+- Video 05 (2026-12-07) direkam ulang untuk alur baru (poligon di panel langkah 4). Butuh proyek rekaman
+  `sarbagita_poligon` = salinan `proyek/sarbagita_2016_2021` tanpa `poligon_uji`, akurasi, verifikasi, dan proyeksi
+  (berkas besar di-hardlink, hanya dibaca), di `%LOCALAPPDATA%\BPN_Dashboard\rekam_panduan\proyek`. Server rekaman:
+  `set BHUMI_PORT=8799 && set BHUMI_PROYEK=%LOCALAPPDATA%\BPN_Dashboard\rekam_panduan\proyek && jalankan.bat server.py`.
+  Tombol Simpan tidak diklik di video (agar salinan tidak diproses ulang).

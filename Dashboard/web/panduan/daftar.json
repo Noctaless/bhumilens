@@ -240,8 +240,8 @@
     "en": "Download the training/test polygon template (Shapefile or GeoPackage), upload polygons per year, and match column values to classes 1–4."
    },
    "durasi": {
-    "id": 76.4,
-    "en": 76
+    "id": 99.6,
+    "en": 99.9
    },
    "bab": {
     "id": [
@@ -250,12 +250,16 @@
       "teks": "Poligon digitasi"
      },
      {
-      "t": 26.2,
+      "t": 13.1,
+      "teks": "Bahan digitasi"
+     },
+     {
+      "t": 44,
       "teks": "Mengunggah dan mencocokkan kelas"
      },
      {
-      "t": 57,
-      "teks": "Tahun lain dan pembagian latih/uji"
+      "t": 76,
+      "teks": "Tahun lain dan menjalankan ulang"
      }
     ],
     "en": [
@@ -264,12 +268,16 @@
       "teks": "Digitised polygons"
      },
      {
-      "t": 25.9,
+      "t": 13.6,
+      "teks": "Digitising kit"
+     },
+     {
+      "t": 45.3,
       "teks": "Uploading and matching classes"
      },
      {
-      "t": 57.8,
-      "teks": "Other years and the train/test split"
+      "t": 77.3,
+      "teks": "Other years and re-running"
      }
     ]
    }

@@ -256,56 +256,66 @@ const SKENARIO = {
     return r.selesai();
   },
 
+  // Sejak 2026-12-01 poligon diunggah di panel langkah 4 setelah citra proyek terunduh.
+  // Butuh server dengan BHUMI_PROYEK = folder proyek rekaman (salinan Sarbagita tanpa poligon, lihat README).
   async "05_poligon_digitasi"(r) {
-    await r.buka("", "document.querySelector('#chTahun input')");
-    await r.ketik("#nama", "Sarbagita");
-    // tahun citra 2016 & 2021 lewat pengaturan lanjutan (bawaan kini dari tahun target + interval)
-    await r.js("const m = document.querySelector('#pakaiManual'); m.checked = true; m.dispatchEvent(new Event('change'))");
-    await r.klik(lanjut("c1"), {jeda: 200, ms: 1});
-    await r.unggah("#fAoi", D("batas_sarbagita.gpkg"), 200);
-    await r.tunggu("document.querySelector('#iAoi').textContent.startsWith('✓')", 30000);
-    await r.klik(lanjut("c2"), {jeda: 300, ms: 1}); await r.tiles(); await r.js("__tut.hide(); document.querySelector('aside').scrollTop = 0");
-    await sleep(400);
+    const PP = '#polTahunProyek';
+    await r.buka("#p=sarbagita_poligon", "document.querySelector('#dock.show') && !document.querySelector('#polProyek').hidden");
+    await r.tiles(90000);
+    await r.js("document.querySelector('#dock').classList.remove('show'); document.querySelector('aside').scrollTop = 0"); await sleep(300);
     await r.mulai();
     await r.bab("Poligon digitasi", "Digitised polygons");
-    await r.cap("Poligon digitasi manual membuat peta lebih tepat dan memungkinkan akurasi diukur. Isiannya ada di langkah 3, satu isian untuk setiap tahun citra.",
-      "Manually digitised polygons make the map more accurate and allow accuracy to be measured. They are added in step 3, one slot per image year.");
-    await r.sorot("#polTahun", 3200);
-    await r.cap("Belum punya poligon? Unduh templat poligon latih dan uji dalam format Shapefile (.zip) atau GeoPackage. Kolom kelas dan peran sudah berupa pilihan, dan warna kelas langsung tampil di QGIS.",
-      "No polygons yet? Download the training and test polygon template as a Shapefile (.zip) or GeoPackage. The class and role columns are ready-made choices, and class colours show up in QGIS.");
-    await r.sorot("#c3 .unduh-templat", 5200);
-    await r.cap("Cara menyiapkan poligon dijelaskan di bagian ini.", "This section explains how to prepare the polygons.");
-    await r.klik("#c3 details.defkelas summary", {jeda: 600});
-    await r.sorot("ol.langkah-pol", 4200);
-    await r.klik("#c3 details.defkelas summary", {jeda: 400});
+    await r.cap("Poligon digitasi manual membuat peta lebih tepat dan memungkinkan akurasi diukur. Poligon ditambahkan di langkah 4, setelah citra proyek selesai diunduh.",
+      "Manually digitised polygons make the map more accurate and allow accuracy to be measured. They are added in step 4, once the project imagery has been downloaded.");
+    await r.sorot("#kePol", 2500);
+    await r.klik("#kePol", {jeda: 900});
+    await r.tunggu("!document.querySelector('#c4').classList.contains('closed')", 5000);
+    await r.sorot("#polProyek", 3000);
+    await r.cap("Peta proyek ini dibuat tanpa poligon, sehingga akurasinya belum terukur. Poligon digambar di atas citra yang sama dengan yang dipakai peta.",
+      "This project's map was made without polygons, so its accuracy has not been measured. Polygons are drawn on the same imagery used for the map.");
+    await r.sorot("#polKet", 3500);
+    await r.bab("Bahan digitasi", "Digitising kit");
+    await r.cap("Klik Unduh bahan digitasi. Isinya citra warna asli setiap tahun dan musim, peta confidence, templat poligon, dan petunjuk singkat, dalam satu berkas .zip.",
+      "Click Download digitising kit. It contains true-colour imagery for each year and season, confidence maps, a polygon template, and short instructions, in one .zip file.");
+    await r.klik("#bBahan", {jeda: 300});
+    await r.tunggu("document.querySelector('#unduh.show') && !document.querySelector('#udProg').hidden", 10000);
+    await r.sorot("#unduh .box", 4500);
+    await r.cap("Untuk wilayah luas, penyiapan dapat memakan beberapa menit. Jendela ini boleh ditutup; unduhan dimulai otomatis begitu berkas siap.",
+      "For large areas, preparation can take a few minutes. You can close this window; the download starts automatically when the file is ready.");
+    await sleep(2500);
+    await r.klik("#udTutup", {jeda: 600});
+    await r.cap("Langkah menggambar poligon di QGIS dijelaskan di bagian ini. Utamakan lokasi bernilai confidence rendah dan lokasi yang terlihat salah pada peta.",
+      "This section explains how to draw the polygons in QGIS. Focus on low-confidence locations and places that look wrong on the map.");
+    await r.klik("#polProyek details.defkelas summary", {jeda: 600});
+    await r.sorot("#polProyek ol.langkah-pol", 5000);
+    await r.klik("#polProyek details.defkelas summary", {jeda: 400});
     await r.bab("Mengunggah dan mencocokkan kelas", "Uploading and matching classes");
     await r.cap("Unggah berkas poligon tahun 2021 pada isiannya. Format berkas bebas: GeoPackage, GeoJSON, atau shapefile dalam .zip.",
       "Upload the 2021 polygon file in its slot. Any format works: GeoPackage, GeoJSON, or a zipped shapefile.");
-    await r.unggah('#polTahun input[data-th="2021"]', D(`poligon_digitasi_2021_${r.lang}.gpkg`), 300);
-    await r.tunggu(`document.querySelector('[data-ip="2021"] .polmap')`, 60000); await r.tiles(); await sleep(800);
+    await r.unggah(`${PP} input[data-th="2021"]`, D(`poligon_digitasi_2021_${r.lang}.gpkg`), 300);
+    await r.tunggu(`document.querySelector('${PP} [data-ip="2021"] .polmap')`, 60000); await r.tiles(); await sleep(800);
     await r.cap("Poligon tampil di peta dengan warna kelasnya. Pilih kolom yang berisi kelas; di sini kolom Lahan.",
       "The polygons appear on the map in their class colours. Choose the column that holds the class; here it is LandCover.");
-    await r.sorot('[data-ip="2021"] select[data-kol]', 2600);
+    await r.sorot(`${PP} [data-ip="2021"] select[data-kol]`, 2600);
     await r.cap("Nilai yang dikenali, seperti Air, Bangunan, Hutan, dan Sawah, langsung dipadankan dengan kelas 1–4. Nilai lain seperti Awan otomatis tidak dipakai.",
       "Recognised values such as Water, Settlement, Forest, and Paddy are matched to classes 1–4 automatically. Other values, such as Cloud, are left out.");
-    await r.sorot('[data-ip="2021"] table.polnilai', 4500);
+    await r.sorot(`${PP} [data-ip="2021"] table.polnilai`, 4500);
     await r.cap("Padanan setiap nilai dapat diubah bila perlu; warna poligon di peta ikut berubah.",
       "You can change the match for any value if needed; the polygon colours on the map update too.");
-    const selAwan = `[data-ip="2021"] select[data-v="${r.L("Awan", "Cloud")}"]`;
+    const selAwan = `${PP} [data-ip="2021"] select[data-v="${r.L("Awan", "Cloud")}"]`;
     await r.pilih(selAwan, "4", 1500); await r.pilih(selAwan, "0", 900);
     await r.cap("Pemeriksaan otomatis memberi peringatan, misalnya bila jumlah poligon sebuah kelas kurang dari 30.",
       "Automatic checks warn you, for example when a class has fewer than 30 polygons.");
-    await r.sorot('[data-ip="2021"] .polmap', 3200);
-    await r.bab("Tahun lain dan pembagian latih/uji", "Other years and the train/test split");
+    await r.sorot(`${PP} [data-ip="2021"] .polmap`, 3200);
+    await r.bab("Tahun lain dan menjalankan ulang", "Other years and re-running");
     await r.cap("Ulangi untuk tahun 2016. Bila kolom peran kosong, poligon dibagi otomatis: sekitar 70% melatih model, sekitar 30% hanya dipakai untuk mengukur akurasi.",
       "Repeat for 2016. If the role column is empty, polygons are split automatically: about 70% train the model and about 30% are used only to measure accuracy.");
-    await r.unggah('#polTahun input[data-th="2016"]', D(`poligon_digitasi_2016_${r.lang}.gpkg`), 300);
-    await r.tunggu(`document.querySelector('[data-ip="2016"] .polmap')`, 60000); await r.tiles(); await sleep(600);
-    await r.sorot('[data-ip="2016"] > div:first-child', 3000);
-    await r.klik(lanjut("c3"), {jeda: 800});
-    await r.cap("Pada ringkasan, metode berubah menjadi Gabungan: sampel otomatis ditambah poligon latih Anda.",
-      "In the summary, the method becomes Combined: automatic samples plus your training polygons.");
-    await r.sorot("#rangkum", 3800);
+    await r.unggah(`${PP} input[data-th="2016"]`, D(`poligon_digitasi_2016_${r.lang}.gpkg`), 300);
+    await r.tunggu(`document.querySelector('${PP} [data-ip="2016"] .polmap')`, 60000); await r.tiles(); await sleep(600);
+    await r.sorot(`${PP} [data-ip="2016"] > div:first-child`, 3000);
+    await r.cap("Klik Simpan poligon dan jalankan ulang klasifikasi. Citra tidak diunduh ulang, sehingga prosesnya jauh lebih cepat. Metode menjadi Gabungan dan akurasi peta dapat diukur.",
+      "Click Save polygons and re-run the classification. Imagery is not downloaded again, so it is much faster. The method becomes Combined and map accuracy can be measured.");
+    await r.sorot("#bSimpanPol", 5000);
     return r.selesai();
   },
 
