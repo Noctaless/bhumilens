@@ -182,9 +182,7 @@ def pratinjau_citra(token: str = "", rgb: str = "1,2,3"):
 
 @app.get("/api/pengaturan", dependencies=AMAN)
 def pengaturan():
-    ln = inti.ATUR["lbs_nasional"] or {}
-    return _json({"gee_project": inti.ATUR["gee_project"], "demo_proyek": inti.ATUR["demo_proyek"],
-                  "lbs_nasional": {"label": ln.get("label"), "keterangan": ln.get("keterangan")} if ln else None})
+    return _json(inti.info_pengaturan())
 
 
 # ---------------------------------------------------------------------------------------------

@@ -498,8 +498,17 @@ function terapkanSumber() {
 }
 document.querySelectorAll("input[name=sumber]").forEach(r => r.onchange = terapkanSumber);
 // Sumber data otomatis: Google Earth Engine (bawaan) atau sumber terbuka tanpa akun (Planetary Computer)
-const NAMA_SUMBER = {gee: "Google Earth Engine", terbuka: "sumber terbuka (Planetary Computer)"};
+const NAMA_SUMBER = {gee: "Google Earth Engine", terbuka: "sumber terbuka (Planetary Computer)", luring: "data lokal server (tanpa internet)"};
+// Status proses yang masih perlu dipantau: "antre" = menunggu worker di server (mode Docker)
+const aktif = s => s === "berjalan" || s === "antre";
 function terapkanSumberData() {
+  if ($("sumberData").value === "luring") {                  // server tanpa internet: semua dari data lokal
+    const L = S.luring || {}, kurang = [!L.dem && "data ketinggian lahan", !L.acuan && "peta acuan"].filter(Boolean);
+    $("lblSumberData").textContent = "Tempat mengambil data pendukung (ketinggian lahan dan peta acuan)";
+    $("iSumberData").innerHTML = "Server ini bekerja tanpa internet. Citra Anda tetap yang dipetakan; data ketinggian lahan dan peta acuan untuk melatih sistem dibaca dari data yang sudah disimpan di server."
+      + (kurang.length ? ` <b>Data berikut belum disiapkan di server: ${kurang.join(" dan ")}. Hubungi pengelola server.</b>` : "");
+    return;
+  }
   const t = $("sumberData").value === "terbuka", u = sumber() === "unggah";
   // Citra milik pengguna: sumber ini hanya memasok DEM & acuan sampel latih (citra tetap milik pengguna)
   $("lblSumberData").textContent = u ? "Tempat mengambil data pendukung (ketinggian lahan dan peta acuan)" : "Tempat mengambil citra";
@@ -999,17 +1008,17 @@ function polProyekSiap() {
     salah: Object.keys(PP.pol).length - ok.length};
 }
 function aturTombolPol() {
-  const {kirim, salah} = polProyekSiap(), jalan = S.proyek?.proses?.status === "berjalan";
+  const {kirim, salah} = polProyekSiap(), jalan = aktif(S.proyek?.proses?.status);
   $("bSimpanPol").disabled = jalan || salah > 0 || (!Object.keys(kirim).length && !PP.hapus.size);
   $("bSimpanPol").textContent = Object.keys(kirim).length || ![...PP.hapus].length
     ? "Simpan poligon dan jalankan ulang klasifikasi" : "Hapus poligon dan jalankan ulang klasifikasi";
 }
 function panelPolProyek(d) {
-  const tampil = d.proses?.status === "berjalan" ? !!d.citra_lengkap : !!d.citra_ada;
+  const tampil = aktif(d.proses?.status) ? !!d.citra_lengkap : !!d.citra_ada;
   $("polProyek").hidden = !tampil;
   if (!tampil) return;
   if (PP.id !== d.id) { PP.pol = {}; PP.hapus = new Set(); PP.id = d.id; }
-  const pol = d.poligon?.tahun || {}, jalan = d.proses?.status === "berjalan";
+  const pol = d.poligon?.tahun || {}, jalan = aktif(d.proses?.status);
   $("polKet").innerHTML = jalan && !d.ada_hasil
     ? "Citra sudah terunduh. Unduh bahan digitasi sekarang dan mulai menggambar poligon di QGIS sambil menunggu peta pertama selesai. Poligon dapat diunggah setelah proses ini selesai."
     : !Object.keys(pol).length
@@ -1076,13 +1085,13 @@ async function bukaProyek(id) {
   if (!$("c6").hidden) await muatProyeksiAman(d.id, true);
   if (d.ada_hasil) await tampilHasil(d); else { $("legend").classList.remove("show"); $("dock").classList.remove("show"); }
   await aktifkanValidasi(d);
-  if (d.proses.status === "berjalan") S.poll = setTimeout(() => pantau(d.id), 2500);
-  if (!$("c6").hidden && d.proses.status !== "berjalan") buka("c6");      // langkah berikutnya setelah klasifikasi
+  if (aktif(d.proses.status)) S.poll = setTimeout(() => pantau(d.id), 2500);
+  if (!$("c6").hidden && !aktif(d.proses.status)) buka("c6");      // langkah berikutnya setelah klasifikasi
 }
 
 function tampilProses(d) {
   const pr = d.proses || {}, u = d.unduhan, k = d.klasifikasi;
-  const label = {belum: "Proses belum dijalankan", berjalan: pr.tahap === "unduh" ? (d.sumber_data === "terbuka" ? "Mengunduh data dari sumber terbuka (Planetary Computer)…" : "Mengunduh data dari Google Earth Engine…") : pr.tahap === "pembanding" ? "Membandingkan peta dengan ESA WorldCover…" : "Menjalankan klasifikasi…",
+  const label = {belum: "Proses belum dijalankan", antre: "Menunggu giliran diproses di server…", berjalan: pr.tahap === "unduh" ? (d.sumber_data === "luring" ? "Menyiapkan data pendukung dari data lokal server…" : d.sumber_data === "terbuka" ? "Mengunduh data dari sumber terbuka (Planetary Computer)…" : "Mengunduh data dari Google Earth Engine…") : pr.tahap === "pembanding" ? "Membandingkan peta dengan ESA WorldCover…" : "Menjalankan klasifikasi…",
     selesai: "Selesai", gagal: "Gagal: " + (pr.galat || ""), terhenti: "Proses terhenti karena server sempat dimatikan. Klik Lanjutkan untuk meneruskan."}[pr.status] || pr.status;
   let fu = 0, fk = 0, rinci = "";
   if (u) {
@@ -1100,8 +1109,8 @@ function tampilProses(d) {
   $("tahapan").innerHTML = (k ? Object.entries(k.tahap).map(([kd, t]) => ({...t, nama: NAMA_TAHAP[kd] || t.nama})) : []).map(t => `<div class="tahap ${t.status === "selesai" ? "ok" : t.status === "berjalan" ? "jalan" : t.status === "gagal" ? "gagal" : ""}">
     <span>${esc(t.nama)}</span><span>${STATUS[t.status] || t.status}${t.detik != null ? " · " + t.detik + " detik" : ""}</span></div>`).join("");
   $("bRun").textContent = pr.status === "selesai" ? "Jalankan ulang klasifikasi" : pr.status === "belum" ? "Jalankan" : "Lanjutkan";
-  $("bRun").disabled = pr.status === "berjalan";
-  langkah(d.ada_hasil && pr.status !== "berjalan" ? 5 : 4);
+  $("bRun").disabled = aktif(pr.status);
+  langkah(d.ada_hasil && !aktif(pr.status) ? 5 : 4);
 }
 
 async function pantau(id) {
@@ -1109,10 +1118,10 @@ async function pantau(id) {
   if (!S.proyek || S.proyek.id !== id) return;
   const d = await api(`/api/proyek/${id}`); S.proyek = d;
   tampilProses(d);
-  if (d.proses.status !== "berjalan" || ($("polProyek").hidden && d.citra_lengkap)) panelPolProyek(d);
+  if (!aktif(d.proses.status) || ($("polProyek").hidden && d.citra_lengkap)) panelPolProyek(d);
   else if (!$("polProyek").hidden) aturTombolPol();
   $("lg").textContent = (await api(`/api/proyek/${id}/log`)).log.split("\n").slice(-60).join("\n");
-  if (d.proses.status === "berjalan") S.poll = setTimeout(() => pantau(id), 2500);
+  if (aktif(d.proses.status)) S.poll = setTimeout(() => pantau(id), 2500);
   else {
     isiDaftar();
     $("c6").hidden = !(d.ada_hasil && d.tahun.length >= 2);
@@ -1449,7 +1458,7 @@ async function muatProyeksi(id, isiForm) {
   }
   if (isiForm || !S.prForm) isiFormProyeksi(d);
   tampilProsesProy(d);
-  if (d.proses?.status === "berjalan") { clearTimeout(S.poll2); S.poll2 = setTimeout(() => pantauProy(id), 3000); }
+  if (aktif(d.proses?.status)) { clearTimeout(S.poll2); S.poll2 = setTimeout(() => pantauProy(id), 3000); }
 }
 
 // Gagal memuat proyeksi tidak boleh menggagalkan tampilan klasifikasi (mis. server versi lama belum dinyalakan ulang).
@@ -1632,16 +1641,16 @@ function tampilProsesProy(d) {
   const pr = d.proses || {}, st = d.status, ts = st ? Object.values(st.tahap) : [];
   const pct = pr.status === "selesai" ? 100 : ts.length ? Math.round(100 * ts.filter(t => t.status === "selesai").length / ts.length) : 0;
   $("pb2").style.width = pct + "%";
-  $("pm2").textContent = ({belum: "Proyeksi belum dijalankan.", berjalan: `Menjalankan proyeksi… ${pct}%`, selesai: `Proyeksi selesai (${st?.mulai || ""}).`,
+  $("pm2").textContent = ({belum: "Proyeksi belum dijalankan.", antre: "Menunggu giliran diproses di server…", berjalan: `Menjalankan proyeksi… ${pct}%`, selesai: `Proyeksi selesai (${st?.mulai || ""}).`,
     gagal: "Gagal: " + (pr.galat || st?.galat || "lihat catatan proses."), terhenti: "Proses terhenti karena server sempat dimatikan. Jalankan ulang proyeksi."})[pr.status] || "";
   const STATUS = {menunggu: "menunggu", berjalan: "sedang berjalan", selesai: "selesai", gagal: "gagal"};
   $("tahapan2").innerHTML = ts.map(t => `<div class="tahap ${t.status === "selesai" ? "ok" : t.status === "berjalan" ? "jalan" : t.status === "gagal" ? "gagal" : ""}">
     <span>${esc(t.nama)}</span><span>${STATUS[t.status] || t.status}${t.detik != null ? " · " + t.detik + " detik" : ""}</span></div>`).join("") +
     (d.basi ? `<div class="peringatan-basi">Peta klasifikasi diperbarui setelah proyeksi ini dibuat. Jalankan ulang proyeksi agar hasilnya sesuai.</div>` : "") +
     (d.galat_pengaturan ? `<div class="err">${esc(d.galat_pengaturan)}</div>` : "");
-  $("bProy").disabled = pr.status === "berjalan";
+  $("bProy").disabled = aktif(pr.status);
   $("bProy").textContent = d.proyeksi ? "Jalankan ulang proyeksi" : "Jalankan proyeksi";
-  if (d.proyeksi && pr.status !== "berjalan") langkah(6);
+  if (d.proyeksi && !aktif(pr.status)) langkah(6);
 }
 
 async function pantauProy(id) {
@@ -1650,7 +1659,7 @@ async function pantauProy(id) {
   const d = await api(`/api/proyek/${id}/proyeksi`); S.prData = d;
   tampilProsesProy(d);
   $("lg2").textContent = (await api(`/api/proyek/${id}/log?jenis=proyeksi`)).log.split("\n").slice(-60).join("\n");
-  if (d.proses?.status === "berjalan") { S.poll2 = setTimeout(() => pantauProy(id), 3000); return; }
+  if (aktif(d.proses?.status)) { S.poll2 = setTimeout(() => pantauProy(id), 3000); return; }
   if (d.proyeksi) {
     S.proyek = await api(`/api/proyek/${id}`);
     if (d.proses?.status === "selesai") S.lapAktif = "pr:baru";
@@ -2081,7 +2090,15 @@ addEventListener("hashchange", rute);
   S.kelompok = await api("/api/kelompok_citra"); gambarJenis(); terapkanJenis();
   const atur = await api("/api/pengaturan");
   S.geeProject = atur.gee_project || null;
-  if (!S.geeProject) $("sumberData").value = "terbuka";       // server tanpa ID GEE -> sumber terbuka
+  S.luring = atur.luring?.aktif ? atur.luring : null;
+  if (S.luring) {                                            // server tanpa internet: hanya citra unggahan + data lokal
+    $("sumberData").innerHTML = `<option value="luring">Data lokal server (tanpa internet)</option>`;
+    const g = document.querySelector("input[name=sumber][value=gee]");
+    g.disabled = true; g.closest("label").title = "Tidak tersedia: server ini bekerja tanpa internet.";
+    g.closest("label").querySelector("small").textContent = "Tidak tersedia di server ini karena server bekerja tanpa internet. Gunakan citra milik Anda sendiri.";
+    document.querySelector("input[name=sumber][value=unggah]").checked = true;
+    terapkanSumber();
+  } else if (!S.geeProject) $("sumberData").value = "terbuka";       // server tanpa ID GEE -> sumber terbuka
   terapkanSumberData();
   if (atur.lbs_nasional) {
     $("lbsNamaN").textContent = atur.lbs_nasional.label;

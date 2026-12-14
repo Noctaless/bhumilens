@@ -19,6 +19,10 @@ pemakaian kedua tidak bergantung pada layanan BIG. Bila layanan tidak merespons,
 menyarankan unggah berkas batas atau menggambar di peta.
 
 Catatan: status batas desa banyak yang masih "Batas Indikatif"; jumlahnya dilaporkan ke pengguna.
+
+Mode luring (server tanpa internet): bila ada salinan lokal `batas_desa_big.gpkg` (kolom WADMPR, WADMKK,
+WADMKC, WADMKD, Status; dibuat tools/siapkan_data_luring.py) di folder BHUMI_DATA_LURING, atau berkas yang
+ditunjuk BHUMI_BIG_LURING, daftar & geometri dibaca dari berkas itu dan layanan BIG tidak dihubungi.
 =====================================================================================
 """
 import hashlib, json, os, re, tempfile, time, urllib.error, urllib.parse, urllib.request
@@ -27,6 +31,7 @@ from pathlib import Path
 
 LAYANAN = "https://geoservices.big.go.id/rbi/rest/services/BATASWILAYAH/BATAS_DESAKEL_AR/MapServer/0/query"
 SUMBER = "Badan Informasi Geospasial, layanan BATASWILAYAH/BATAS_DESAKEL_AR (geoservices.big.go.id)"
+SUMBER_LOKAL = "Badan Informasi Geospasial, BATAS_DESAKEL_AR (salinan lokal server)"
 KOLOM = {"provinsi": "WADMPR", "kabkota": "WADMKK", "kecamatan": "WADMKC", "desa": "WADMKD"}
 URUTAN = ["provinsi", "kabkota", "kecamatan", "desa"]
 CACHE = Path(os.environ.get("LOCALAPPDATA", tempfile.gettempdir())) / "BPN_Dashboard" / "batas_big"
@@ -84,6 +89,24 @@ def _where(induk):
     return " AND ".join(bag) or "1=1"
 
 
+def berkas_lokal():
+    """Salinan lokal batas desa BIG (mode luring) atau None."""
+    f = os.environ.get("BHUMI_BIG_LURING")
+    f = Path(f) if f else Path(os.environ.get("BHUMI_DATA_LURING") or "/data/luring") / "batas_desa_big.gpkg"
+    return f if f.is_file() else None
+
+
+def sumber():
+    return SUMBER_LOKAL if berkas_lokal() else SUMBER
+
+
+def _baris_lokal(f, tingkat, induk):
+    import pyogrio
+    kol = [KOLOM[t] for t in URUTAN]
+    d = pyogrio.read_dataframe(f, columns=kol, read_geometry=False, where=_where(induk))
+    return d.to_dict("records")
+
+
 def _cache(nama, umur):
     f = CACHE / nama
     return f if f.exists() and time.time() - f.stat().st_mtime < umur else None
@@ -111,26 +134,14 @@ def daftar(tingkat, induk=None):
         if not (induk or {}).get(s):
             raise ValueError(f"Pilih {s.replace('kabkota', 'kabupaten/kota')} terlebih dahulu.")
     induk = {k: (induk or {}).get(k) for k in syarat}
+    lokal = berkas_lokal()
     f = CACHE / "daftar" / f"{tingkat}_{_kunci(induk)}.json"
-    if _cache(f"daftar/{f.name}", UMUR_DAFTAR):
+    if lokal is None and _cache(f"daftar/{f.name}", UMUR_DAFTAR):
         return json.loads(f.read_text(encoding="utf-8"))
     # kolom yang ikut diambil: tingkat ini + induk langsung (agar nama ganda bisa dibedakan)
     ikut = [KOLOM[t] for t in URUTAN[:URUTAN.index(tingkat) + 1] if t in ("kabkota", "kecamatan") or t == tingkat]
     where = _where(induk)
-    baris = None
-    try:
-        j = _minta_daftar({"where": where, "outFields": ",".join(ikut), "returnDistinctValues": "true",
-                    "returnGeometry": "false", "orderByFields": ",".join(ikut), "f": "json"})
-        baris = [ft["attributes"] for ft in j.get("features", [])]
-        if j.get("exceededTransferLimit"):
-            baris = None                                   # terpotong: ulangi dengan statistik
-    except RuntimeError:
-        baris = None                                       # layanan tidak mendukung returnDistinctValues
-    if baris is None:
-        j = _minta_daftar({"where": where, "groupByFieldsForStatistics": ",".join(ikut), "returnGeometry": "false",
-                    "outStatistics": json.dumps([{"statisticType": "count", "onStatisticField": ikut[-1],
-                                                  "outStatisticFieldName": "n"}]), "f": "json"})
-        baris = [ft["attributes"] for ft in j.get("features", [])]
+    baris = _baris_lokal(lokal, tingkat, induk) if lokal else _daftar_layanan(where, ikut)
     out = []
     for b in baris:
         b = {k.upper(): v for k, v in b.items()}
@@ -147,9 +158,28 @@ def daftar(tingkat, induk=None):
                  key=lambda r: (r.get("kabkota", ""), r.get("kecamatan", ""), r["nama"]))
     if not out:
         raise ValueError("Layanan BIG tidak mengembalikan wilayah untuk pilihan ini.")
-    f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+    if lokal is None:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
     return out
+
+
+def _daftar_layanan(where, ikut):
+    baris = None
+    try:
+        j = _minta_daftar({"where": where, "outFields": ",".join(ikut), "returnDistinctValues": "true",
+                    "returnGeometry": "false", "orderByFields": ",".join(ikut), "f": "json"})
+        baris = [ft["attributes"] for ft in j.get("features", [])]
+        if j.get("exceededTransferLimit"):
+            baris = None                                   # terpotong: ulangi dengan statistik
+    except RuntimeError:
+        baris = None                                       # layanan tidak mendukung returnDistinctValues
+    if baris is None:
+        j = _minta_daftar({"where": where, "groupByFieldsForStatistics": ",".join(ikut), "returnGeometry": "false",
+                    "outStatistics": json.dumps([{"statisticType": "count", "onStatisticField": ikut[-1],
+                                                  "outStatisticFieldName": "n"}]), "f": "json"})
+        baris = [ft["attributes"] for ft in j.get("features", [])]
+    return baris
 
 
 # -----------------------------------------------------------------------------
@@ -158,6 +188,12 @@ def daftar(tingkat, induk=None):
 def desa_kabkota(provinsi, kabkota):
     """GeoDataFrame (EPSG:4326) seluruh desa/kelurahan satu kabupaten/kota, dari cache bila ada."""
     import geopandas as gpd
+    lokal = berkas_lokal()
+    if lokal is not None:                                  # mode luring: salinan lokal, tanpa cache
+        g = gpd.read_file(lokal, where=_where({"provinsi": provinsi, "kabkota": kabkota}))
+        if g.empty:
+            raise ValueError(f"Desa/kelurahan untuk {kabkota} ({provinsi}) tidak ada di salinan lokal batas BIG.")
+        return _rapikan(g.to_crs(4326))
     f = CACHE / "geometri" / f"{_slug(provinsi)}__{_slug(kabkota)}_{_kunci(provinsi, kabkota)}.gpkg"
     if _cache(f"geometri/{f.name}", UMUR_GEOMETRI):
         return gpd.read_file(f)
@@ -179,6 +215,14 @@ def desa_kabkota(provinsi, kabkota):
     g = gpd.GeoDataFrame.from_features(fitur, crs=4326)
     if len(g) < len(ids):
         raise ConnectionError(f"{GAGAL} (Hanya {len(g)} dari {len(ids)} desa terunduh.)")
+    g = _rapikan(g)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    g.to_file(f, driver="GPKG")
+    return g
+
+
+def _rapikan(g):
+    """Kolom baku WADMPR/WADMKK/WADMKC/WADMKD/Status + geometri valid."""
     besar = {k.upper(): k for k in g.columns}
     simpan = {"WADMPR": "WADMPR", "WADMKK": "WADMKK", "WADMKC": "WADMKC", "WADMKD": "WADMKD", "STATUS": "Status"}
     g = g[[besar[k] for k in simpan if k in besar] + ["geometry"]].rename(
@@ -189,8 +233,6 @@ def desa_kabkota(provinsi, kabkota):
         g[k] = g[k].fillna("").astype(str).str.strip()
     g = g[g.geometry.notna() & ~g.geometry.is_empty].copy()
     g["geometry"] = g.geometry.make_valid()
-    f.parent.mkdir(parents=True, exist_ok=True)
-    g.to_file(f, driver="GPKG")
     return g
 
 
@@ -243,9 +285,9 @@ def susun(pilihan):
     ikut = [t for t in URUTAN[:URUTAN.index(satuan) + 1]]
     w = g.dissolve("wilayah", aggfunc="first", as_index=False)
     w = w[["wilayah"] + [atribut[t] for t in ikut] + ["geometry"]].rename(columns={atribut[t]: t for t in ikut})
-    w["sumber"] = SUMBER
+    w["sumber"] = sumber()
     d = g[["WADMPR", "WADMKK", "WADMKC", "WADMKD", "Status", "geometry"]].copy()
-    d["sumber"] = SUMBER
+    d["sumber"] = sumber()
     return w, d
 
 

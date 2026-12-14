@@ -7,7 +7,7 @@ FROM python:3.12-slim-bookworm
 
 # fonts-liberation: pengganti Arial untuk laporan PDF (≥, ±, –)
 RUN apt-get update \
- && apt-get install -y --no-install-recommends fonts-liberation curl \
+ && apt-get install -y --no-install-recommends fonts-liberation libexpat1 curl \
  && rm -rf /var/lib/apt/lists/*
 
 COPY Dashboard/deploy/requirements-server.txt /tmp/requirements-server.txt

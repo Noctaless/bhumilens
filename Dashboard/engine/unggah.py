@@ -679,7 +679,12 @@ def _buat_dari_unggahan(folder, nama, tahun, aoi, gee_project, lbs, poligon_uji,
     elif aoi is None:
         raise ValueError("Batas wilayah wajib diisi apabila citra diambil otomatis.")
     p = buat_proyek(folder, aoi, tahun, gee_project, nama, timpa=True, sumber_data=sumber_data)
-    if sumber_data == "terbuka":
+    if sumber_data == "luring":
+        if not citra:
+            raise ValueError("Mode luring (tanpa internet) hanya bisa memakai citra unggahan.")
+        catatan.append("data pendukung dari folder data lokal server (mode luring, tanpa internet): Copernicus DEM, "
+                       "juri sampel Esri/IO LULC + ESA WorldCover; uji akurasi dengan poligon uji.")
+    elif sumber_data == "terbuka":
         catatan.append("sumber data terbuka (Planetary Computer, tanpa Google Earth Engine): Sentinel-2 L2A, "
                        "Copernicus DEM, juri sampel Esri/IO LULC + ESA WorldCover; metode berbeda dari jalur GEE, "
                        "uji akurasi dengan poligon uji.")

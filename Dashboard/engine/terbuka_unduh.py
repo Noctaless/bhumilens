@@ -32,6 +32,14 @@ Cara pakai:
     jalankan.bat engine\\terbuka_unduh.py <folder_proyek>               -> semua file yang belum ada
     jalankan.bat engine\\terbuka_unduh.py <folder_proyek> --jenis dem   -> hanya DEM
 Unduhan yang terputus bisa dilanjutkan: jalankan ulang perintah yang sama.
+
+MODE LURING (sumber_data: luring, server tanpa internet): katalog STAC diganti folder data lokal
+BHUMI_DATA_LURING (bawaan /data/luring) dengan susunan yang dibuat tools/siapkan_data_luring.py:
+    <folder>/cop-dem-glo-30/*.tif
+    <folder>/io-lulc-annual-v02/<tahun>/*.tif
+    <folder>/esa-worldcover/<tahun>/*.tif
+Berkas dibaca dengan cara yang sama (WarpedVRT ke grid proyek), jadi hasilnya identik dengan jalur
+terbuka daring. Sentinel-2 tidak tersedia luring: citra wajib diunggah pengguna.
 =====================================================================================
 """
 import argparse, json, os, shutil, sys, threading, time, warnings
@@ -92,10 +100,69 @@ def _http(metode, url, **kw):
 
 
 _TOKEN, _KUNCI = {}, threading.Lock()
+LURING = None                    # folder data lokal (mode luring); diisi pakai_luring()
+
+
+def folder_luring():
+    return Path(os.environ.get("BHUMI_DATA_LURING") or "/data/luring")
+
+
+def pakai_luring(p):
+    """Proyek luring -> pencarian & pembacaan memakai folder data lokal, bukan Planetary Computer."""
+    global LURING
+    if not p.luring:
+        return
+    LURING = folder_luring()
+    if not LURING.is_dir():
+        raise SystemExit(f"Folder data luring {LURING} tidak ada. Siapkan dengan tools/siapkan_data_luring.py "
+                         "lalu isi BHUMI_DATA_LURING.")
+
+
+def _tahun_path(rel):
+    """Tahun dari nama folder/berkas (mis. io-lulc-annual-v02/2021/x.tif -> 2021); None bila tidak ada."""
+    for bag in rel.parts:
+        if bag.isdigit() and len(bag) == 4 and 1990 < int(bag) < 2100:
+            return int(bag)
+    return None
+
+
+_INDEKS = {}
+
+
+def _indeks_lokal(koleksi):
+    """Semua GeoTIFF koleksi di folder luring sebagai 'item' berformat STAC sederhana (bbox WGS84)."""
+    if koleksi in _INDEKS:
+        return _INDEKS[koleksi]
+    d = LURING / koleksi
+    out = []
+    for f in sorted(d.rglob("*.tif")) if d.is_dir() else []:
+        with rasterio.open(f) as s:
+            bb = transform_bounds(s.crs, "EPSG:4326", *s.bounds)
+        th = _tahun_path(f.relative_to(d))
+        aset = {"href": str(f)}
+        out.append({"bbox": list(bb), "properties": {"datetime": f"{th or 2000}-01-01T00:00:00Z"},
+                    "assets": {"data": aset, "map": aset}, "_tahun": th})
+    _INDEKS[koleksi] = out
+    return out
+
+
+def _cari_lokal(koleksi, bbox, mulai, akhir):
+    if koleksi == S2:
+        raise SystemExit("Mode luring (tanpa internet): citra Sentinel-2 tidak tersedia. Unggah citra sendiri.")
+    a, b = int(mulai[:4]), int(akhir[:4])
+    out = [it for it in _indeks_lokal(koleksi) if _menyentuh(it, bbox)
+           and (it["_tahun"] is None or (a <= it["_tahun"] < b) or (it["_tahun"] == b and akhir[4:] > "-01-01"))]
+    if not out:
+        raise SystemExit(f"Data luring {koleksi} tidak mencakup wilayah ini ({LURING / koleksi}). "
+                         "Lengkapi dengan tools/siapkan_data_luring.py.")
+    return out
 
 
 def tanda(href, koleksi):
-    """URL aset + token SAS koleksi (berlaku ±1 jam; diperbarui otomatis 10 menit sebelum habis)."""
+    """URL aset + token SAS koleksi (berlaku ±1 jam; diperbarui otomatis 10 menit sebelum habis).
+    Berkas lokal (mode luring) dikembalikan apa adanya."""
+    if not href.startswith("http"):
+        return href
     with _KUNCI:
         t = _TOKEN.get(koleksi)
         if not t or t[1] - time.time() < 600:
@@ -107,6 +174,8 @@ def tanda(href, koleksi):
 
 def cari(koleksi, bbox, mulai, akhir, query=None):
     """Semua item STAC (dengan paging) yang menyentuh bbox [lon0, lat0, lon1, lat1]; akhir tidak ikut."""
+    if LURING is not None:
+        return _cari_lokal(koleksi, bbox, mulai, akhir)
     sampai = (date.fromisoformat(akhir) - timedelta(days=1)).isoformat()
     badan = {"collections": [koleksi], "bbox": list(bbox), "limit": 250,
              "datetime": f"{mulai}T00:00:00Z/{sampai}T23:59:59Z"}
@@ -132,6 +201,8 @@ def _tahun(item):
 
 def _menyentuh(item, bb):
     a = item["bbox"]
+    if a[2] - a[0] >= 180:                 # petak melintasi garis tanggal internasional (bbox -180..180)
+        return False
     return not (a[2] < bb[0] or a[0] > bb[2] or a[3] < bb[1] or a[1] > bb[3])
 
 
@@ -374,6 +445,7 @@ def pengganti_dw(p, g, g_akhir, th, bbox, status, path, catat, io_items, wc_item
 def unduh_worldcover(p, tahun_wc, path, peta_wc):
     """data/worldcover_<th>.tif (kode 4 kelas) dari Planetary Computer; dipakai worldcover.py."""
     import geopandas as gpd
+    pakai_luring(p)
     g_akhir = p.grid()
     g = gu.grid_unduh(g_akhir)
     bbox = gpd.read_file(p.batas).buffer(2000).to_crs(4326).total_bounds
@@ -397,6 +469,7 @@ def unduh_worldcover(p, tahun_wc, path, peta_wc):
 def unduh_semua(folder, jenis=None, tahun=None):
     import geopandas as gpd
     p = Proyek(folder)
+    pakai_luring(p)
     g_akhir = p.grid()
     g = gu.grid_unduh(g_akhir)
     bbox = gpd.read_file(p.batas).buffer(2000).to_crs(4326).total_bounds   # AoI + 2 km
@@ -405,6 +478,8 @@ def unduh_semua(folder, jenis=None, tahun=None):
     status = gu.Status(p, daftar)
     f_catat = p.data / "sumber_terbuka.json"
     catat = json.loads(f_catat.read_text(encoding="utf-8")) if f_catat.exists() else {}
+    if LURING is not None:
+        catat["mode"] = f"luring: data lokal server ({LURING}), tanpa internet"
     io_items = wc_items = None
     try:
         for jns, th, m, path in daftar:

@@ -38,7 +38,7 @@ Pengguna ─► Nginx Pusdatin (443) ─► frontend:3005 ─┬─► web/ (sta
   - `planetarycomputer.microsoft.com`, `*.blob.core.windows.net` (sumber data terbuka tanpa akun);
   - `geoservices.big.go.id` (pilihan batas administrasi BIG).
   Pembanding ESA WorldCover dan Open Buildings ikut lewat GEE. Peramban pengguna mengambil sendiri
-  pustaka Leaflet (`cdnjs.cloudflare.com`) dan peta dasar (OpenStreetMap, Esri).
+  peta dasar (OpenStreetMap, Esri). **Bila server tidak boleh mengakses internet, lihat bagian 5 (mode luring).**
 
 ## 3. Memasang
 
@@ -69,6 +69,8 @@ proxy_read_timeout 3600s;
 | `BHUMI_RAHASIA` | Folder berisi `pengaturan.yaml` & `gee.json`, dipasang baca-saja. |
 | `BHUMI_DEMO` | Nama folder proyek contoh untuk tombol "Coba dengan data contoh". |
 | `BHUMI_THREAD_WORKER` | Jumlah proses yang boleh berjalan bersamaan. |
+| `BHUMI_LURING` | `1` = server tanpa internet (bagian 5). |
+| `BHUMI_DATA_LURING` | Folder data luring (bawaan `/data/luring`). |
 
 `rahasia/pengaturan.yaml` (opsional) memakai format sama dengan `Dashboard/pengaturan.contoh.yaml`,
 terutama untuk **LBS nasional bawaan** (`lbs_nasional.path` menunjuk berkas di dalam `/data` atau `/rahasia`).
@@ -77,7 +79,29 @@ terutama untuk **LBS nasional bawaan** (`lbs_nasional.path` menunjuk berkas di d
 Earth Engine, beri peran *Earth Engine Resource Viewer* dan *Service Usage Consumer*, unduh kuncinya
 sebagai `rahasia/gee.json`, lalu isi `BHUMI_GEE_PROJECT` dan aktifkan `GOOGLE_APPLICATION_CREDENTIALS`.
 
-## 5. Memperbarui & merawat
+## 5. Server tanpa internet (mode luring)
+
+Bila server tidak boleh mengakses internet, isi `BHUMI_LURING=1`. Dashboard lalu:
+- hanya menerima **citra milik pengguna** (unggah GeoTIFF); pilihan citra Sentinel-2 otomatis dinonaktifkan;
+- membaca **DEM** (Copernicus GLO-30), **peta acuan sampel latih** (Esri/IO LULC + ESA WorldCover), dan
+  **batas administrasi BIG** dari folder `/data/luring` (ubah lewat `BHUMI_DATA_LURING`);
+- melewati pembanding Open Buildings pada proyeksi (hanya ada di Google Earth Engine).
+
+Folder itu disiapkan **sekali** di komputer yang terhubung internet, lalu disalin ke storage server:
+
+```bash
+# dari folder Dashboard (laptop: jalankan.bat tools\siapkan_data_luring.py ...)
+python tools/siapkan_data_luring.py /path/data_luring --provinsi Bali "Jawa Barat"
+# hasil: batas_desa_big.gpkg, cop-dem-glo-30/, io-lulc-annual-v02/<tahun>/, esa-worldcover/<tahun>/
+cp -r /path/data_luring/* <BHUMI_DATA>/luring/     # pemilik UID 1000
+```
+
+Satu provinsi ±2–4 GB. Menambah provinsi: jalankan lagi dengan provinsi baru (yang sudah ada dilewati).
+Kesiapan data terlihat di `GET /api/pengaturan` (`luring.dem`, `luring.acuan`, `luring.batas_big`).
+Pustaka peta (Leaflet) sudah ikut di `web/lib/`; hanya peta dasar (OpenStreetMap/Esri) yang diambil
+peramban pengguna dari internet. Tanpa itu peta tetap berfungsi, hanya latar belakangnya kosong.
+
+## 6. Memperbarui & merawat
 
 ```bash
 git pull && docker compose up -d --build --wait     # proses yang sedang berjalan di worker akan terhenti
@@ -92,7 +116,7 @@ docker compose exec backend python engine/laporan.py /data/proyek/<id> lengkap p
 - Uji otomatis: setiap push ke `main` di GitHub membangun image dan menjalankan `uji_asap.sh`
   (`.github/workflows/docker.yml`).
 
-## 6. Perbedaan dengan versi laptop
+## 7. Perbedaan dengan versi laptop
 
 | | Laptop (`server.py`) | Server (`api.py` + `antrean.py`) |
 |---|---|---|
@@ -103,10 +127,10 @@ docker compose exec backend python engine/laporan.py /data/proyek/<id> lengkap p
 
 Logika tidak digandakan: `api.py` hanya lapisan HTTP yang memanggil fungsi di `server.py` dan `engine/`.
 
-## 7. Belum dikerjakan (menunggu kesepakatan dengan Pusdatin)
+## 8. Belum dikerjakan (menunggu kesepakatan dengan Pusdatin)
 
 1. **Login akun ATR/BPN (SSO)** dan pemisahan proyek per pengguna; saat ini satu kata sandi bersama.
 2. **PostGIS**: batas wilayah, LBS nasional, dan rekap per desa/kecamatan bisa dipindah ke PostGIS +
    MVT; peta raster tetap dari tile backend (`/tile/...`) atau COG + TiTiler.
-3. Akun/service account GEE instansi (sementara akun pribadi pengembang).
+3. Akun/service account GEE instansi (sementara akun pribadi pengembang), atau mode luring (bagian 5).
 4. Batas ukuran unggahan, kuota ruang per proyek, dan pembersihan proyek lama.

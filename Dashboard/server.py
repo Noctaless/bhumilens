@@ -67,6 +67,8 @@ if _F_ATUR.exists():
 for _k, _env in (("gee_project", "BHUMI_GEE_PROJECT"), ("kata_sandi", "BHUMI_KATA_SANDI"), ("demo_proyek", "BHUMI_DEMO")):
     if os.environ.get(_env):
         ATUR[_k] = os.environ[_env]
+# Mode luring (server tanpa internet): citra wajib diunggah; DEM, peta acuan, batas BIG dari folder lokal
+ATUR["luring"] = bool(ATUR.get("luring")) or os.environ.get("BHUMI_LURING", "") not in ("", "0")
 # Mode berbagi (Bagikan_Dashboard.bat): host diganti lewat variabel lingkungan BHUMI_HOST=0.0.0.0
 ATUR["host"] = os.environ.get("BHUMI_HOST", ATUR["host"])
 ATUR["port"] = int(os.environ.get("BHUMI_PORT", ATUR["port"]))
@@ -328,7 +330,7 @@ def batas_dari_big(d):
         g.to_file(f, driver="GeoJSON")
         out[kunci] = tk
     out |= {"nama": "batas_BIG.geojson", "jenis": "vektor", "info": pratinjau_vektor(SINGGAH / out["token"] / "batas_BIG.geojson"),
-            "n_desa": len(desa), "status_desa": batas_big.ringkas_status(desa), "sumber": batas_big.SUMBER}
+            "n_desa": len(desa), "status_desa": batas_big.ringkas_status(desa), "sumber": batas_big.sumber()}
     return out
 
 
@@ -354,7 +356,12 @@ def buat_proyek_baru(d):
     if any(t < 2016 or t > time.localtime().tm_year for t in tahun):
         raise ValueError("Tahun harus berada pada rentang 2016 hingga tahun berjalan, karena Dynamic World sebagai acuan sampel latih tersedia sejak 2016.")
     gee = ATUR["gee_project"]
-    sumber_data = "terbuka" if d.get("sumber_data") == "terbuka" else "gee"
+    sumber_data = d.get("sumber_data") if d.get("sumber_data") in ("terbuka", "luring") else "gee"
+    if ATUR["luring"]:
+        sumber_data = "luring"
+    if sumber_data == "luring" and d.get("sumber_citra") != "unggah":
+        raise ValueError("Server ini bekerja tanpa internet (mode luring), sehingga citra satelit tidak dapat diambil "
+                         "otomatis. Pilih 'Citra milik Anda sendiri' lalu unggah citra.")
     if sumber_data == "gee" and not gee:
         raise ValueError("ID project Google Earth Engine belum diatur (pengaturan.yaml: gee_project). "
                          "Isi ID tersebut, atau pilih sumber data terbuka (tanpa Google Earth Engine).")
@@ -410,6 +417,20 @@ def buat_proyek_baru(d):
                 shutil.move(str(f), str(tujuan))
             shutil.rmtree(SINGGAH / tk, ignore_errors=True)
     return {"id": p.folder.name, "catatan": catatan}
+
+
+def info_pengaturan():
+    """GET /api/pengaturan: ID GEE, proyek demo, LBS nasional, dan kesiapan data luring."""
+    ln = ATUR["lbs_nasional"] or {}
+    import terbuka_unduh
+    d = terbuka_unduh.folder_luring()
+    luring = {"aktif": ATUR["luring"], "folder": str(d),
+              "dem": any((d / terbuka_unduh.DEM).rglob("*.tif")) if (d / terbuka_unduh.DEM).is_dir() else False,
+              "acuan": all((d / k).is_dir() and any((d / k).rglob("*.tif")) for k in (terbuka_unduh.IO, terbuka_unduh.WC)),
+              "batas_big": batas_big.berkas_lokal() is not None}
+    return {"gee_project": None if ATUR["luring"] else ATUR["gee_project"], "demo_proyek": ATUR["demo_proyek"],
+            "lbs_nasional": {"label": ln.get("label"), "keterangan": ln.get("keterangan")} if ln else None,
+            "luring": luring}
 
 
 def _rencana_proyeksi(r, tahun):
@@ -993,9 +1014,7 @@ class Penangan(BaseHTTPRequestHandler):
             return self._kirim(unggah.pratinjau_png(_dari_token(q.get("token")), rgb), "image/png",
                                extra={"Cache-Control": "max-age=300"})
         if bag[1:] == ["pengaturan"]:
-            ln = ATUR["lbs_nasional"] or {}
-            return self._kirim({"gee_project": ATUR["gee_project"], "demo_proyek": ATUR["demo_proyek"],
-                                "lbs_nasional": {"label": ln.get("label"), "keterangan": ln.get("keterangan")} if ln else None})
+            return self._kirim(info_pengaturan())
         p = _proyek(bag[2])
         aksi = bag[3] if len(bag) > 3 else None
         if aksi is None:
