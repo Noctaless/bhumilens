@@ -760,14 +760,18 @@ def tulis_pdf(L, out):
     from xml.sax.saxutils import escape
 
     huruf, tebal = "Helvetica", "Helvetica-Bold"
-    fdir = Path("C:/Windows/Fonts")
-    if (fdir / "arial.ttf").exists():                      # Arial: memuat ≥, ±, –, ÷ (Helvetica bawaan tidak)
-        try:
-            pdfmetrics.registerFont(TTFont("BhArial", str(fdir / "arial.ttf")))
-            pdfmetrics.registerFont(TTFont("BhArial-B", str(fdir / "arialbd.ttf")))
-            huruf, tebal = "BhArial", "BhArial-B"
-        except Exception:
-            pass
+    # Arial (Windows) atau Liberation Sans (Linux/server, metrik sama): memuat ≥, ±, –, ÷ (Helvetica bawaan tidak)
+    for biasa, tbl in ((Path("C:/Windows/Fonts/arial.ttf"), Path("C:/Windows/Fonts/arialbd.ttf")),
+                       (Path("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"),
+                        Path("/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"))):
+        if biasa.exists() and tbl.exists():
+            try:
+                pdfmetrics.registerFont(TTFont("BhArial", str(biasa)))
+                pdfmetrics.registerFont(TTFont("BhArial-B", str(tbl)))
+                huruf, tebal = "BhArial", "BhArial-B"
+                break
+            except Exception:
+                pass
     AKSEN = colors.HexColor("#0f766e")
     st = {
         "judul": ParagraphStyle("judul", fontName=tebal, fontSize=20, leading=25, textColor=AKSEN, spaceAfter=10),

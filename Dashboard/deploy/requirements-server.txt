@@ -1,0 +1,25 @@
+# Pustaka Python BhumiLens untuk server Linux (Docker). Versi engine = versi yang diuji di laptop
+# (requirements-venv.txt); ditambah lapisan server (FastAPI, Dramatiq, Redis).
+# Wheel rasterio/pyogrio/pyproj sudah membawa GDAL/PROJ sendiri: tidak perlu GDAL sistem.
+earthengine-api==1.7.47
+numpy==2.5.3
+pandas==3.0.5
+geopandas==1.1.4
+shapely==2.1.2
+pyproj==3.7.2
+pyogrio==0.13.0
+rasterio==1.5.2
+scipy==1.18.0
+scikit-learn==1.9.1
+joblib==1.6.0
+pyyaml==6.0.3
+pillow==12.3.0
+openpyxl==3.1.5
+matplotlib==3.11.1
+reportlab==5.0.0
+requests==2.34.2
+# lapisan server
+fastapi==0.168.0
+uvicorn[standard]==0.56.0
+dramatiq[redis]==2.2.1
+redis==8.2.0

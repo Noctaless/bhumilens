@@ -1,0 +1,36 @@
+# Disalin ke .github/workflows/docker.yml oleh tools/salin_ke_repo.ps1 (sumber: Dashboard/deploy/github-ci.yml).
+# Membangun image backend/worker & frontend, menjalankan docker compose, lalu uji asap.
+name: Docker BhumiLens
+
+on:
+  push:
+    branches: [main]
+    paths: ["Dashboard/**", "Klasifikasi/src/**", ".github/workflows/docker.yml"]
+  workflow_dispatch:
+
+jobs:
+  uji-docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: Dashboard/deploy
+    env:
+      BHUMI_KATA_SANDI: sandi-uji-ci
+    steps:
+      - uses: actions/checkout@v4
+      - name: Siapkan .env
+        run: |
+          cp .env.contoh .env
+          sed -i "s/^BHUMI_KATA_SANDI=.*/BHUMI_KATA_SANDI=${BHUMI_KATA_SANDI}/" .env
+          mkdir -p rahasia
+      - name: Bangun & jalankan
+        run: docker compose up -d --build --wait --wait-timeout 300
+      - name: Uji asap
+        run: bash uji_asap.sh
+      - name: Log bila gagal
+        if: failure()
+        run: docker compose logs --tail 200
+      - name: Ukuran image
+        if: always()
+        run: docker image ls | grep bhumilens || true

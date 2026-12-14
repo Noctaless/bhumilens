@@ -1,0 +1,66 @@
+# =============================================================================
+# BhumiLens di server Pusdatin (Docker Compose)
+#   cd Dashboard/deploy
+#   cp .env.contoh .env      (isi nilainya)
+#   docker compose up -d --build
+# Layanan: frontend (3005) -> backend FastAPI (8000) -> Redis -> worker Dramatiq; /data bersama.
+# PostGIS belum dipakai pada tahap ini (semua hasil berupa berkas di /data/proyek).
+# =============================================================================
+name: bhumilens
+
+x-app: &app
+  build:
+    context: ../..
+    dockerfile: Dashboard/deploy/Dockerfile
+  image: bhumilens-app:${BHUMI_VERSI:-latest}
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    BHUMI_REDIS: redis://redis:6379/0
+    BHUMI_PENGATURAN: /rahasia/pengaturan.yaml
+  volumes:
+    # bawaan: volume Docker bernama; di server isi BHUMI_DATA=/path/storage (pemilik UID 1000)
+    - ${BHUMI_DATA:-bhumi_data}:/data
+    - ${BHUMI_RAHASIA:-./rahasia}:/rahasia:ro
+  depends_on:
+    redis:
+      condition: service_healthy
+
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      retries: 5
+
+  backend:
+    <<: *app
+    ports:
+      - "${BHUMI_PORT_BACKEND:-8000}:8000"
+
+  worker:
+    <<: *app
+    # satu proses, dua thread = dua proyek bisa berjalan bersamaan (naikkan bila RAM/CPU cukup)
+    command: ["dramatiq", "antrean", "--processes", "1", "--threads", "${BHUMI_THREAD_WORKER:-2}", "--queues", "bhumilens"]
+    healthcheck:
+      disable: true
+
+  frontend:
+    build:
+      context: ../..
+      dockerfile: Dashboard/deploy/Dockerfile.frontend
+    image: bhumilens-web:${BHUMI_VERSI:-latest}
+    restart: unless-stopped
+    ports:
+      - "${BHUMI_PORT_FRONTEND:-3005}:3005"
+    depends_on:
+      - backend
+
+volumes:
+  redis:
+  bhumi_data:

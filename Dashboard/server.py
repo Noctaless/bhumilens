@@ -60,8 +60,13 @@ from proyek import BATAS_MAKS_HA
 
 ATUR = {"folder_proyek": "proyek", "gee_project": None, "host": "127.0.0.1", "port": 8765, "demo_proyek": None,
         "lbs_nasional": None, "kata_sandi": None}
-if (DASAR / "pengaturan.yaml").exists():
-    ATUR |= yaml.safe_load((DASAR / "pengaturan.yaml").read_text(encoding="utf-8")) or {}
+_F_ATUR = Path(os.environ.get("BHUMI_PENGATURAN") or DASAR / "pengaturan.yaml")
+if _F_ATUR.exists():
+    ATUR |= yaml.safe_load(_F_ATUR.read_text(encoding="utf-8")) or {}
+# Mode server: nilai rahasia/lokasi dari variabel lingkungan (docker-compose .env) menimpa berkas
+for _k, _env in (("gee_project", "BHUMI_GEE_PROJECT"), ("kata_sandi", "BHUMI_KATA_SANDI"), ("demo_proyek", "BHUMI_DEMO")):
+    if os.environ.get(_env):
+        ATUR[_k] = os.environ[_env]
 # Mode berbagi (Bagikan_Dashboard.bat): host diganti lewat variabel lingkungan BHUMI_HOST=0.0.0.0
 ATUR["host"] = os.environ.get("BHUMI_HOST", ATUR["host"])
 ATUR["port"] = int(os.environ.get("BHUMI_PORT", ATUR["port"]))
@@ -74,6 +79,9 @@ INDUK.mkdir(parents=True, exist_ok=True)
 SINGGAH = Path(os.environ.get("LOCALAPPDATA", tempfile.gettempdir())) / "BPN_Dashboard" / "unggahan_sementara"
 WEB = DASAR / "web"
 PROSES = {}                                      # id proyek -> thread yang sedang berjalan
+# Mode server (Docker, lihat deploy/): proses berat dikirim ke worker Dramatiq lewat Redis, bukan thread.
+ANTREAN = bool(os.environ.get("BHUMI_ANTREAN"))
+DETAK_MATI, ANTRE_MATI = 300, 24 * 3600          # detik tanpa detak -> dianggap terhenti
 KUNCI = threading.Lock()
 MAKS_UNGGAH = 8 * 1024 ** 3                      # 8 GB per file
 
@@ -107,15 +115,31 @@ def _status_proses(p, jenis="klasifikasi"):
     else:
         k = _json_file(proyeksi.folder_keluaran(p) / "status_proyeksi.json") or {}
         s = {"status": "selesai" if k.get("selesai") else "gagal" if k.get("galat") else "belum"}
-    if s.get("status") == "berjalan" and p.folder.name not in PROSES:
+    if ANTREAN:                                        # mode server: proses dijalankan worker lain
+        umur = time.time() - float(s.get("detak") or 0)
+        if (s.get("status") == "berjalan" and umur > DETAK_MATI) or (s.get("status") == "antre" and umur > ANTRE_MATI):
+            s["status"] = "terhenti"                   # worker mati / antrean hilang saat proses berjalan
+    elif s.get("status") == "berjalan" and p.folder.name not in PROSES:
         s["status"] = "terhenti"                       # server sempat dimatikan saat proses berjalan
     return s
 
 
+def _sedang_jalan(p):
+    """Proses klasifikasi/proyeksi proyek ini masih antre/berjalan?"""
+    if ANTREAN:
+        return any(_status_proses(p, j).get("status") in ("antre", "berjalan") for j in LANGKAH)
+    return p.folder.name in PROSES
+
+
 def _jalankan_latar(p, jenis="klasifikasi"):
+    """Menjalankan tahap-tahap proses sebagai subprocess. Dipanggil thread server (laptop) atau worker
+    Dramatiq (server, lihat antrean.py). 'detak' diperbarui tiap 30 detik agar backend tahu worker masih hidup."""
     f, log = _f_proses(p, jenis), p.folder / "log_proses.txt"
     s = {"status": "berjalan", "tahap": LANGKAH[jenis][0][0], "mulai": time.strftime("%Y-%m-%d %H:%M:%S")}
-    tulis = lambda: f.write_text(json.dumps(s, indent=1))
+
+    def tulis():
+        s["detak"] = time.time()
+        f.write_text(json.dumps(s, indent=1))
     tulis()
     env = os.environ | {"PYTHONUNBUFFERED": "1", "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}
     try:
@@ -125,10 +149,16 @@ def _jalankan_latar(p, jenis="klasifikasi"):
                     script = "terbuka_unduh.py"
                 s["tahap"] = tahap; tulis()
                 lg.write(f"\n===== {time.strftime('%H:%M:%S')} {tahap} =====\n"); lg.flush()
-                r = subprocess.run([sys.executable, str(DASAR / "engine" / script), str(p.folder)],
-                                   stdout=lg, stderr=subprocess.STDOUT, env=env, cwd=DASAR)
-                if r.returncode:
-                    raise RuntimeError(f"tahap {tahap} gagal (kode {r.returncode}), lihat log")
+                r = subprocess.Popen([sys.executable, str(DASAR / "engine" / script), str(p.folder)],
+                                     stdout=lg, stderr=subprocess.STDOUT, env=env, cwd=DASAR)
+                while True:
+                    try:
+                        kode = r.wait(timeout=30)
+                        break
+                    except subprocess.TimeoutExpired:
+                        tulis()
+                if kode:
+                    raise RuntimeError(f"tahap {tahap} gagal (kode {kode}), lihat log")
         s.update(status="selesai", tahap=None)
     except Exception as e:                                          # noqa: BLE001
         s.update(status="gagal", galat=str(e))
@@ -140,7 +170,17 @@ def _jalankan_latar(p, jenis="klasifikasi"):
 
 
 def mulai_proses(p, jenis="klasifikasi"):
-    """Satu proses latar per proyek (klasifikasi & proyeksi tidak bersamaan: proyeksi membaca peta klasifikasi)."""
+    """Satu proses latar per proyek (klasifikasi & proyeksi tidak bersamaan: proyeksi membaca peta klasifikasi).
+    Mode server (BHUMI_ANTREAN): status 'antre' ditulis lalu pesan dikirim ke worker Dramatiq."""
+    if ANTREAN:
+        with KUNCI:
+            if _sedang_jalan(p):
+                return False
+            _f_proses(p, jenis).write_text(json.dumps({"status": "antre", "tahap": None, "detak": time.time(),
+                                                       "mulai": time.strftime("%Y-%m-%d %H:%M:%S")}, indent=1))
+        import antrean
+        antrean.jalankan_proses.send(p.folder.name, jenis)
+        return True
     with KUNCI:
         if p.folder.name in PROSES:
             return False
@@ -157,25 +197,37 @@ VEKTOR = (".gpkg", ".geojson", ".json", ".kml", ".zip")
 RASTER = (".tif", ".tiff")
 
 
-def terima_berkas(handler, nama, jenis=None):
+def siapkan_unggahan(nama, n):
+    """Periksa nama & ukuran, lalu siapkan path tujuan unggahan -> (token, path)."""
     nama = Path(nama).name
     if not re.fullmatch(r"[\w .()\-]+", nama):
         raise ValueError("Nama berkas mengandung karakter yang tidak diizinkan.")
-    n = int(handler.headers.get("Content-Length", 0))
     if n <= 0 or n > MAKS_UNGGAH:
         raise ValueError("Ukuran berkas tidak valid (maksimum 8 GB).")
     token = uuid.uuid4().hex[:12]
     f = SINGGAH / token / nama
     f.parent.mkdir(parents=True)
+    return token, f
+
+
+def terima_berkas(handler, nama, jenis=None):
+    n = int(handler.headers.get("Content-Length", 0))
+    token, f = siapkan_unggahan(nama, n)
     sisa = n
     with open(f, "wb") as o:
         while sisa:
             blok = handler.rfile.read(min(sisa, 4 * 1024 * 1024))
             if not blok:
+                shutil.rmtree(f.parent, ignore_errors=True)
                 raise ValueError("Unggahan terputus. Silakan unggah ulang.")
             o.write(blok)
             sisa -= len(blok)
-    out = {"token": token, "nama": nama, "ukuran": n}
+    return periksa_unggahan(token, f, jenis)
+
+
+def periksa_unggahan(token, f, jenis=None):
+    """Pratinjau/pemeriksaan berkas yang sudah tertulis di SINGGAH/<token>/ (dipakai server.py & api.py)."""
+    out = {"token": token, "nama": f.name, "ukuran": f.stat().st_size}
     suf = f.suffix.lower()
     try:
         if jenis in ("lapangan", "desain"):                         # validasi lapangan: tabel/GeoJSON titik
@@ -203,9 +255,12 @@ def terima_berkas(handler, nama, jenis=None):
             raise ValueError("Shapefile harus diunggah dalam berkas .zip yang berisi .shp, .shx, .dbf, dan .prj.")
         else:
             raise ValueError(f"Format {suf} tidak didukung.")
-    except Exception:
+    except ValueError:
         shutil.rmtree(f.parent, ignore_errors=True)
         raise
+    except Exception as e:                                          # noqa: BLE001
+        shutil.rmtree(f.parent, ignore_errors=True)
+        raise ValueError(f"Berkas {f.name} tidak dapat dibaca ({type(e).__name__}). Periksa format dan isinya.") from e
     return out
 
 
@@ -455,7 +510,7 @@ def simpan_proyeksi(p, d):
     rtrw_aturan: {lindung|kp2b|perkotaan: [[kolom, nilai], ..]}, faktor_koreksi: angka | null,
     faktor_koreksi_sumber: teks} -> proyeksi.yaml (berkas ke proyek/unggahan),
     lalu proyeksi dijalankan di latar belakang."""
-    if p.folder.name in PROSES:
+    if _sedang_jalan(p):
         raise ValueError("Proses proyek ini masih berjalan.")
     lama = proyeksi.baca_pengaturan(p)
     c = dict(lama)
@@ -545,7 +600,7 @@ def simpan_poligon(p, d):
     """Poligon digitasi untuk proyek yang sudah ada (POST /api/proyek/<id>/poligon).
     d = {poligon_tahun: {tahun: {token, kolom, peta}}, hapus: [tahun]}: tahun yang diunggah diganti,
     tahun di hapus dibuang, tahun lain tetap. Lalu (jalankan=true) klasifikasi diulang tanpa unduh ulang citra."""
-    if p.folder.name in PROSES:
+    if _sedang_jalan(p):
         raise ValueError("Proses proyek ini masih berjalan. Tunggu sampai selesai sebelum mengganti poligon.")
     aturan = {int(th): (v if isinstance(v, dict) else {"token": v}) for th, v in (d.get("poligon_tahun") or {}).items() if v}
     luar = sorted(set(aturan) - set(p.tahun))
