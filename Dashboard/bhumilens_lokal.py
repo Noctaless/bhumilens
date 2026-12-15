@@ -6,7 +6,8 @@ Untuk komputer yang tidak terhubung internet. Alurnya sama dengan dashboard Bhum
 tetapi semua data dimasukkan dari berkas di komputer: program menanyakan lokasi (path) berkas
 satu per satu, lalu menjalankan seluruh tahapan secara berurutan.
 
-    1 Sumber citra        path citra satelit milik Anda per tahun (satu atau dua musim)
+    1 Sumber citra        path citra milik Anda per tahun: Sentinel-2, Landsat, PlanetScope, SPOT, foto udara,
+                          drone, dll. (GeoTIFF/JP2/IMG, ZIP .SAFE, TAR Landsat; lihat engine/baca_citra.py)
     2 Wilayah             path batas wilayah (boleh dikosongkan: wilayah = cakupan citra)
     3 Data pendukung      folder data pendukung (DEM + peta acuan), LBS, poligon digitasi
     4 Klasifikasi         peta tutupan lahan 4 kelas per tahun
@@ -39,6 +40,7 @@ from pathlib import Path
 
 DASAR = Path(__file__).resolve().parent
 sys.path.insert(0, str(DASAR / "engine"))
+import baca_citra  # noqa: E402
 os.environ["BHUMI_LURING"] = "1"
 os.environ.setdefault("PYTHONUTF8", "1")
 
@@ -46,7 +48,6 @@ LEBAR = 92
 INGATAN = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "BPN_Dashboard" / "bhumilens_lokal.json"
 KELAS = {1: "Badan Air", 2: "Lahan Terbangun", 3: "Vegetasi Tertutup", 4: "Sawah & Vegetasi/Lahan Terbuka"}
 VEKTOR = (".shp", ".gpkg", ".geojson", ".json", ".kml", ".zip")
-RASTER = (".tif", ".tiff")
 TABEL = (".xlsx", ".xls", ".csv", ".geojson", ".json")
 
 
@@ -152,7 +153,8 @@ def tanya_angka(teks, bawaan=None, bulat=True, minimum=None, maksimum=None, waji
 def tanya_path(teks, jenis="berkas", ekstensi=None, wajib=True, bawaan=None):
     """Path berkas/folder. Tanda kutip (hasil seret-lepas atau 'Copy as path') dibuang otomatis.
     Enter pada pertanyaan tidak wajib = dilewati (None)."""
-    contoh = {"berkas": "contoh: D:\\Data\\nama_berkas.tif", "folder": "contoh: D:\\Data\\nama_folder"}[jenis]
+    contoh = {"berkas": "contoh: D:\\Data\\nama_berkas.tif", "folder": "contoh: D:\\Data\\nama_folder",
+              "citra": "contoh: D:\\Data\\citra_2021.tif atau D:\\Unduhan\\LC09_..._T1.tar"}[jenis]
     if not wajib:
         teks += " (tekan Enter untuk melewati)"
     tulis(f"Tip: seret berkas dari File Explorer ke jendela ini, atau klik kanan berkas > Copy as path ({contoh}).",
@@ -284,11 +286,13 @@ def langkah_data_pendukung():
 
 
 def langkah_citra():
-    import unggah
     judul(1, "Sumber citra",
-          "Program memakai citra satelit milik Anda sendiri (GeoTIFF) untuk setiap tahun yang akan dipetakan. "
-          "Untuk membuat proyeksi diperlukan sekurang-kurangnya dua tahun, misalnya 2021 dan 2026. Bila Anda "
-          "memiliki dua citra per tahun (musim kemarau dan musim hujan), hasil klasifikasi biasanya lebih baik.")
+          "Program memakai citra milik Anda sendiri untuk setiap tahun yang akan dipetakan. Jenis yang dapat dipakai: "
+          "Sentinel-2, Landsat 4 sampai 9, PlanetScope, SPOT, Pleiades, CSRT, foto udara, atau orthomosaic drone, dalam "
+          "bentuk GeoTIFF, JP2, IMG, atau langsung berkas hasil unduhan (ZIP Sentinel-2 .SAFE, TAR Landsat, atau folder "
+          "hasil ekstraknya). Untuk membuat proyeksi diperlukan sekurang-kurangnya dua tahun, misalnya 2021 dan 2026. "
+          "Jenis citra antar tahun boleh berbeda (misalnya Landsat 2016 dan Sentinel-2 2026).")
+    tahun_ini = time.localtime().tm_year
     while True:
         j = tanya("Masukkan tahun-tahun citra, pisahkan dengan koma (contoh: 2021, 2026)")
         try:
@@ -296,79 +300,207 @@ def langkah_citra():
         except ValueError:
             peringatan("Tulis tahun sebagai angka, misalnya 2021, 2026.")
             continue
-        if any(t < 2016 or t > time.localtime().tm_year for t in tahun):
-            peringatan(f"Tahun harus di antara 2016 dan {time.localtime().tm_year}.")
+        if any(t < 1984 or t > tahun_ini for t in tahun):
+            peringatan(f"Tahun harus di antara 1984 dan {tahun_ini}.")
             continue
         if len(tahun) == 1:
             peringatan("Dengan satu tahun, peta tutupan lahan dapat dibuat tetapi proyeksi tidak dapat dibuat.")
             if not tanya_ya("Tetap lanjut dengan satu tahun?", False):
                 continue
+        if min(tahun) < 2017:
+            peringatan("Peta acuan untuk sampel latih tersedia mulai 2017; untuk tahun sebelumnya dipakai peta acuan tahun "
+                       "terdekat. Lahan yang berubah di antara kedua tahun itu bisa membuat sampel latih kurang tepat, "
+                       "sehingga poligon digitasi untuk tahun lama sangat disarankan.")
         break
     dua = tanya_ya("Apakah Anda memiliki dua citra per tahun (musim kemarau dan musim hujan)?", False)
     musim = ["kemarau", "hujan"] if dua else ["utama"]
     nama_musim = {"kemarau": "musim kemarau", "hujan": "musim hujan", "utama": "citra utama"}
-    berkas, contoh = {}, None
+    slot = {}
     for th in tahun:
-        berkas[th] = {}
         for mu in musim:
-            while True:
-                f = tanya_path(f"Masukkan path file citra tahun {th} ({nama_musim[mu]})", ekstensi=RASTER)
-                try:
-                    info = unggah.deteksi_citra(f)
-                except Exception as e:                                      # noqa: BLE001
-                    galat(f"Citra tidak dapat dibaca: {e}")
-                    continue
-                if contoh and info["band"] != contoh["band"]:
-                    galat(f"Citra ini memiliki {info['band']} band, sedangkan citra pertama {contoh['band']} band. "
-                          "Semua citra harus berjenis sama.")
-                    continue
-                tulis(f"{info['band']} band, tipe {info['dtype']}, resolusi {angka(info['res_m'], 1)} m, "
-                      f"{info['lebar']} x {info['tinggi']} piksel.", "redup", 3)
-                berkas[th][mu] = f
-                contoh = contoh or {**info, "path": f}
-                break
-    band, skala, offset, sensor = jenis_citra(contoh)
-    resolusi = None
-    if contoh["res_m"] < 5:
-        peringatan(f"Resolusi citra {angka(contoh['res_m'], 1)} m sangat detail sehingga pengolahan bisa sangat lama.")
-        resolusi = tanya_angka("Resolusi kerja dalam meter (Enter = 10 m, disarankan)", 10, bulat=False, minimum=0.5,
-                               maksimum=100)
-    citra = {"berkas": berkas, "band": band, "skala": skala, "offset": offset, "nodata": None,
-             "resolusi_m": resolusi, "sensor": sensor}
-    return tahun, citra
+            slot[(th, mu)] = tanya_citra_slot(f"tahun {th} ({nama_musim[mu]})")
+    asal = {str(th): {mu: [sb["asal"] for sb in slot[(th, mu)]] for mu in musim} for th in tahun}
 
-
-def jenis_citra(info):
-    """Tebakan jenis citra dari engine (sama dengan dashboard); pengguna mengonfirmasi atau memilih."""
-    import unggah
-    T = unggah.TEMPLAT
-    tebak = info.get("templat")
-    band = info.get("band_tebakan") or (T[tebak]["band"] if tebak else None)
-    skala = info.get("skala_tebakan") if info.get("skala_tebakan") is not None else (T[tebak]["skala"] if tebak else None)
-    offset = info.get("offset_tebakan") if info.get("offset_tebakan") is not None else (T[tebak]["offset"] if tebak else 0.0)
-    print()
-    if band:
-        tulis(f"Jenis citra yang dikenali: {T[tebak]['nama'] if tebak else 'citra dengan nama band di metadata'}.", "tebal", 1)
-        tulis(f"Urutan band: {', '.join(b if b != unggah.L else '(dilewati)' for b in band)}. {info.get('alasan', '')}",
-              menjorok=1)
-        if tanya_ya("Apakah jenis citra ini benar?", True):
-            return band, skala, offset, T[tebak]["kelompok"] if tebak else None
-    else:
-        peringatan(info.get("alasan") or "Jenis citra tidak dapat dikenali otomatis.")
-    cocok = [k for k, t in T.items() if len(t["band"]) == info["band"]]
-    if not cocok:
-        galat(f"Tidak ada jenis citra bawaan dengan {info['band']} band. Gunakan dashboard BhumiLens untuk mengatur "
-              "urutan band secara manual, atau simpan ulang citra dengan susunan band yang umum.")
+    # band yang dimiliki semua citra (urutan baku)
+    semua = [sb for v in slot.values() for sb in v]
+    band = [b for b in baca_citra.KANON if all(b in sb["band"] for sb in semua)]
+    if len(band) < 3 or "red" not in band or "green" not in band:
+        galat("Citra antar tahun tidak memiliki cukup band yang sama (sekurang-kurangnya merah, hijau, dan biru atau "
+              "inframerah dekat). Jalankan ulang program dengan citra yang sesuai.")
         raise SystemExit(1)
-    i = pilih("Pilih jenis citra Anda:", [f"{T[k]['nama']} - {T[k]['ket']}" for k in cocok])
-    t = T[cocok[i]]
-    return t["band"], info.get("skala_tebakan") or t["skala"], info.get("offset_tebakan") or t["offset"], t["kelompok"]
+    hilang = [b for b in ("nir", "swir1") if b not in band]
+    if hilang:
+        peringatan("Band " + " dan ".join(baca_citra.NAMA_BAND_ID[b] for b in hilang) + " tidak dimiliki semua citra, "
+                   "sehingga tidak dipakai. Klasifikasi tetap berjalan, tetapi pemisahan air, vegetasi, dan bangunan "
+                   "biasanya kurang tajam dibanding citra yang memiliki band tersebut.")
+    print()
+    tulis("Band yang dipakai untuk semua tahun: " + ", ".join(baca_citra.NAMA_BAND_ID[b] for b in band) + ".", "tebal", 1)
+
+    res = [baca_citra.resolusi_m(sb) for sb in semua]
+    halus, kasar = min(res), max(res)
+    resolusi = None
+    if kasar / halus > 1.5:
+        tulis(f"Resolusi citra berbeda-beda ({angka(halus, 1)} m sampai {angka(kasar, 1)} m). Agar perbandingan antar "
+              "tahun adil, semua citra disarankan diolah pada resolusi yang paling kasar.", menjorok=1)
+    if halus < 5 or kasar / halus > 1.5:
+        saran = int(round(kasar)) if kasar >= 5 else 10
+        if kasar < 5:
+            peringatan(f"Resolusi citra {angka(kasar, 1)} m sangat detail sehingga pengolahan bisa sangat lama. Untuk wilayah "
+                       "kecil (beberapa desa) Anda boleh memilih 2 sampai 5 m.")
+        resolusi = tanya_angka(f"Resolusi kerja dalam meter (Enter = {angka(saran, 0)} m, disarankan)", saran, bulat=False,
+                               minimum=0.5, maksimum=100)
+    else:
+        resolusi = None
+
+    # citra satu berkas yang sama jenisnya di semua tahun dipakai langsung; selain itu diseragamkan dahulu
+    pertama = semua[0]
+    langsung = all(len(v) == 1 for v in slot.values()) and all(
+        len({u for u, _ in sb["lapisan"]}) == 1 and not sb.get("crs_paksa") and sb["band"] == pertama["band"]
+        and len(set(sb["skala"])) == 1 and len(set(sb["offset"])) == 1
+        and (sb["skala"][0], sb["offset"][0], sb["nodata"]) == (pertama["skala"][0], pertama["offset"][0], pertama["nodata"])
+        for sb in semua)
+    kelompok = {sb.get("kelompok") for sb in semua}
+    sensor = kelompok.pop() if len(kelompok) == 1 else None
+    if langsung:
+        berkas = {}
+        for (th, mu), v in slot.items():
+            berkas.setdefault(th, {})[mu] = v[0]["lapisan"][0][0]
+        return tahun, {"berkas": berkas, "band": pertama["band"], "skala": pertama["skala"][0],
+                       "offset": pertama["offset"][0], "nodata": pertama["nodata"], "resolusi_m": resolusi,
+                       "sensor": sensor, "asal": asal}, None
+    print()
+    tulis("Menyeragamkan citra (menggabungkan band, mengubah nilai piksel menjadi reflektan, dan menyatukan citra "
+          "yang terbagi beberapa berkas). Proses ini bisa memakan beberapa menit per citra.", menjorok=1)
+    kerja = INGATAN.parent / "citra_lokal" / time.strftime("%Y%m%d_%H%M%S")
+    berkas = {}
+    for (th, mu), v in slot.items():
+        f = kerja / f"citra_{th}_{mu}.tif"
+        mulai = time.time()
+        baca_citra.standarkan(v, band, f, resolusi,
+                              kabar=lambda x, th=th: print(f"\r   ... citra {th}: {x}".ljust(LEBAR)[:LEBAR], end="", flush=True))
+        print("\r" + " " * LEBAR + "\r", end="")
+        berhasil(f"Citra {th} ({nama_musim[mu]}) siap ({int(time.time() - mulai)} detik).")
+        berkas.setdefault(th, {})[mu] = f
+    return tahun, {"berkas": berkas, "band": band, "skala": 1e-4, "offset": 0.0, "nodata": 0, "resolusi_m": resolusi,
+                   "sensor": sensor, "asal": asal}, kerja
+
+
+def tanya_citra_slot(label):
+    """Satu atau beberapa citra (scene/ubin) untuk satu tahun dan musim -> list sumber yang sudah dikonfirmasi."""
+    hasil = []
+    while True:
+        if not hasil:
+            f = tanya_path(f"Masukkan path file citra {label}", "citra")
+        else:
+            f = tanya_path(f"Masukkan path citra berikutnya untuk {label}", "citra", wajib=False)
+            if not f:
+                return hasil
+        try:
+            daftar = baca_citra.kenali(f)
+            for sb in daftar:
+                konfirmasi_citra(sb)
+        except baca_citra.CitraTidakDikenal as e:
+            galat(str(e))
+            continue
+        except Exception as e:                                              # noqa: BLE001
+            galat(f"Citra tidak dapat dibaca: {e}")
+            continue
+        for sb in daftar:
+            sb["asal"] = str(f)
+            tulis(f"Dikenali: {sb['jenis']}; band " + ", ".join(baca_citra.NAMA_BAND_ID[b] for b in sb["band"] if b != baca_citra.L)
+                  + f"; resolusi {angka(baca_citra.resolusi_m(sb), 1)} m.", "ok", 3)
+            for c in sb.get("catatan", []):
+                tulis(c, "awas", 3)
+        if len(daftar) > 1:
+            tulis(f"Paket ini berisi {len(daftar)} petak citra; semuanya digabung.", menjorok=3)
+        hasil += daftar
+        if not tanya_ya(f"Apakah wilayah Anda untuk {label} terbagi ke citra lain (scene atau ubin lain) yang perlu "
+                        "digabung?", False):
+            return hasil
+
+
+def konfirmasi_citra(sb):
+    """Berkas tunggal: tebakan jenis dikonfirmasi pengguna, atau band diatur sendiri. Mengisi sb di tempat."""
+    import unggah
+    from rasterio.crs import CRS
+    if sb.get("crs_paksa") == "PERLU":
+        peringatan("Citra ini memiliki posisi (world file) tetapi tidak menyebutkan sistem koordinatnya.")
+        tulis("Contoh kode EPSG: 32750 = UTM zona 50S (Bali, NTB), 32749 = UTM zona 49S (Jawa Timur, Jawa Tengah), "
+              "32748 = UTM zona 48S (Jawa Barat, Banten, DKI Jakarta), 4326 = lintang-bujur WGS 84.", menjorok=3)
+        while True:
+            kode = tanya_angka("Kode EPSG sistem koordinat citra", None, minimum=1024, maksimum=999999)
+            try:
+                CRS.from_epsg(kode)
+                sb["crs_paksa"] = f"EPSG:{kode}"
+                break
+            except Exception:                                               # noqa: BLE001
+                peringatan("Kode EPSG tidak dikenal.")
+    if not sb.get("perlu_konfirmasi"):
+        return
+    info = sb["info"]
+    n = info["band"]
+    print()
+    tulis(f"Citra {n} band, tipe nilai {info['dtype']}.", "tebal", 1)
+    if sb["band"]:
+        tulis(f"Tebakan jenis citra: {sb['jenis']}.", menjorok=1)
+        tulis("Urutan band: " + ", ".join(f"{i}={baca_citra.NAMA_BAND_ID[b]}" for i, b in enumerate(sb["band"], 1)) + ".",
+              menjorok=1)
+        if sb.get("alasan"):
+            tulis(sb["alasan"], "redup", 1)
+        if tanya_ya("Apakah jenis citra dan urutan band ini benar?", True):
+            if sb["skala"] is None:
+                sb["skala"] = [baca_citra.skala_dari_nilai(info)[0]] * n
+            return
+    else:
+        peringatan(sb.get("alasan") or "Jenis citra tidak dapat dikenali otomatis.")
+    T = unggah.TEMPLAT
+    cocok = [k for k, t in T.items() if len(t["band"]) == n]
+    opsi = [f"{T[k]['nama']}: {T[k]['ket']}" for k in cocok] + ["Atur sendiri isi setiap band (bila jenis citra tidak ada di daftar)"]
+    i = pilih("Pilih jenis citra Anda:", opsi, len(opsi))
+    if i < len(cocok):
+        t = T[cocok[i]]
+        sk, _ = baca_citra.skala_dari_nilai(info) if (info["dtype"] == "uint8") != (t["skala"] == 1 / 255) else (t["skala"], "")
+        sb.update(band=list(t["band"]), skala=[sk] * n, offset=[t["offset"] if sk == t["skala"] else 0.0] * n,
+                  jenis=t["nama"], kelompok=t["kelompok"])
+        return
+    atur_band_sendiri(sb)
+
+
+def atur_band_sendiri(sb):
+    info = sb["info"]
+    n = info["band"]
+    pilihan = baca_citra.KANON + [baca_citra.L]
+    tulis("Untuk setiap band, pilih warna/gelombang yang direkamnya. Lihat keterangan band di dokumen pembelian atau "
+          "metadata citra. Band yang tidak diketahui pilih 'lainnya' (diabaikan).", menjorok=1)
+    while True:
+        band = []
+        for i in range(n):
+            st = (info.get("statistik") or [None] * n)[i]
+            ket = f" (nilai tengah {angka(st[1], 0)})" if st else ""
+            band.append(pilihan[pilih(f"Band ke-{i + 1}{ket} merekam:", [baca_citra.NAMA_BAND_ID[b] for b in pilihan], len(pilihan))])
+        dikenal = [b for b in band if b != baca_citra.L]
+        if len(dikenal) != len(set(dikenal)):
+            peringatan("Ada warna/gelombang yang dipilih lebih dari sekali. Ulangi pengisian.")
+            continue
+        if not ({"red", "green"} <= set(dikenal) and ({"blue", "nir"} & set(dikenal))):
+            peringatan("Sekurang-kurangnya harus ada band merah, hijau, dan biru atau inframerah dekat. Ulangi pengisian.")
+            continue
+        break
+    sk, ket = baca_citra.skala_dari_nilai(info)
+    tulis(f"Rentang nilai piksel terbaca: {ket}.", menjorok=1)
+    opsi = [(sk, 0.0, f"Sesuai tebakan: {ket}"), (1 / 255, 0.0, "0 sampai 255 (8-bit)"),
+            (1e-4, 0.0, "0 sampai 10.000 (reflektan dikali 10.000, misalnya Sentinel-2 dan PlanetScope)"),
+            (2.75e-5, -0.2, "Landsat Collection 2 Level-2 (dikali 0,0000275 lalu dikurangi 0,2)"),
+            (1.0, 0.0, "0 sampai 1 (sudah berupa reflektan)")]
+    j = pilih("Bagaimana nilai piksel citra ini diubah menjadi reflektan?", [o[2] for o in opsi], 1)
+    sb.update(band=band, skala=[opsi[j][0]] * n, offset=[opsi[j][1]] * n, jenis="citra dengan band diatur sendiri",
+              kelompok=None)
 
 
 def langkah_proyek_baru(induk):
     import unggah
     import yaml
-    tahun, citra = langkah_citra()
+    tahun, citra, kerja = langkah_citra()
     rencana = None
     if len(tahun) >= 2:
         interval = tahun[-1] - tahun[-2]
@@ -405,6 +537,9 @@ def langkah_proyek_baru(induk):
         galat(str(e))
         tulis("Proyek tidak dibuat. Perbaiki data di atas lalu jalankan program lagi.", menjorok=1)
         return None
+    finally:
+        if kerja:                                       # citra seragam sementara sudah disalin ke proyek
+            shutil.rmtree(kerja, ignore_errors=True)
     cfg_f = p.folder / "proyek.yaml"
     cfg = yaml.safe_load(cfg_f.read_text(encoding="utf-8")) or {}
     if rencana:
@@ -412,7 +547,7 @@ def langkah_proyek_baru(induk):
     cfg["dibuat_dengan"] = "bhumilens_lokal.py"
     cfg_f.write_text(yaml.safe_dump(cfg, allow_unicode=True, sort_keys=False), encoding="utf-8")
     # catat berkas asal (bukti & dapat diproses ulang tanpa menyalin citra besar)
-    asal = {"citra": {str(th): {m: str(f) for m, f in mm.items()} for th, mm in citra["berkas"].items()},
+    asal = {"citra": citra["asal"],
             "batas": str(aoi) if aoi else None, "lbs": str(lbs) if lbs else None,
             "poligon": {str(k): str(v) for k, v in poligon.items()}}
     (p.folder / "berkas_asal.json").write_text(json.dumps(asal, ensure_ascii=False, indent=1), encoding="utf-8")

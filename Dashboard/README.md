@@ -107,6 +107,7 @@ ID project GEE diatur di `pengaturan.yaml`.
 | `engine/hasil.py` | baca luas/akurasi, pemeriksaan otomatis (QC), tile peta |
 | `engine/laporan.py` | laporan PDF (reportlab) & Excel (openpyxl) dari berkas hasil; `jalankan.bat engine\laporan.py <proyek> [klasifikasi\|proyeksi\|lengkap] [pdf\|xlsx] [id\|en]` |
 | `engine/proyeksi.py` | proyeksi lahan terbangun: faktor → penghambat → model + uji blok → proyeksi skenario; pembaca RBI (zip gdb/shp, folder, gpkg) & RTRW |
+| `engine/baca_citra.py` | pengenal & penyeragam citra untuk BhumiLens Lokal: paket Landsat/Sentinel-2 mentah, berkas tunggal, mozaik, sensor campuran |
 | `engine/unggah.py` | menyiapkan AoI, LBS, poligon digitasi (bagi latih/uji), citra unggahan (templat band, grid, reproyeksi) |
 | `proyek/<nama>_<tanggal>/` | satu folder per proyek: `data/` (unduhan GEE), `output/` (hasil), `unggahan/` |
 | `.pylib/` | pustaka Python tambahan (earthengine-api, rasterio, scikit-learn, dll.) |
@@ -141,8 +142,16 @@ Untuk komputer tanpa internet: klik ganda **`BhumiLens_Lokal.bat`** (`bhumilens_
 satu per satu dalam bahasa sehari-hari, misalnya "Masukkan path file citra tahun 2021 (musim kemarau)", lalu
 menjalankan seluruh tahapan berurutan dengan mesin yang sama dengan dashboard (`engine/`, mode luring):
 
-1. Sumber citra: path GeoTIFF per tahun (satu atau dua musim); jenis citra dan urutan band ditebak otomatis
-   lalu dikonfirmasi pengguna; tahun target proyeksi.
+1. Sumber citra: path citra per tahun (satu atau dua musim, tahun 1984 ke atas); tahun target proyeksi.
+   `engine/baca_citra.py` mengenali:
+   - berkas tunggal GeoTIFF/JP2/IMG/ENVI/NITF, atau JPG/PNG dengan world file (kode EPSG ditanyakan bila tidak ada).
+     Jenis citra (Sentinel-2, Landsat, PlanetScope, SPOT/Pleiades/CSRT, foto udara/drone) ditebak lalu dikonfirmasi;
+     band dapat diatur sendiri untuk citra lain (mis. RapidEye 5 band);
+   - unduhan mentah Landsat Collection 2 (TAR/folder/satu berkas band; Level-2 SR, atau Level-1 + MTL menjadi
+     reflektan TOA) dan Sentinel-2 (ZIP/folder .SAFE L1C/L2A, termasuk offset baseline 04.00);
+   - beberapa scene/ubin per tahun (digabung menjadi mozaik). ECW/MrSID ditolak dengan saran simpan ulang ke GeoTIFF.
+   Citra berbeda sensor atau berkas majemuk diseragamkan menjadi GeoTIFF reflektan x10000 dengan band yang dimiliki
+   semua tahun; resolusi kerja ditanyakan bila resolusi antar citra berbeda.
 2. Wilayah: path batas (SHP/GPKG/GeoJSON/KML/ZIP) atau dikosongkan (wilayah = cakupan citra).
 3. Data pendukung: folder DEM + peta acuan (sekali, diingat), LBS dan poligon digitasi (opsional).
 4. Klasifikasi → 5. Hasil (luas, akurasi, letak berkas; tambah poligon digitasi + klasifikasi ulang, bahan digitasi)
