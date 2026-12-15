@@ -96,6 +96,7 @@ ID project GEE diatur di `pengaturan.yaml`.
 | Path | Isi |
 |---|---|
 | `server.py` | server HTTP lokal (pustaka standar) + API |
+| `bhumilens_lokal.py`, `BhumiLens_Lokal.bat` | BhumiLens tanpa internet: tanya-jawab path berkas di jendela perintah, alur 7 langkah + laporan |
 | `web/` | tampilan (HTML/CSS/JS, Leaflet dari CDN) |
 | `web/panduan.js`, `web/panduan/` | halaman **Panduan** (9 video cara pakai + teks keterangan ID/EN `.vtt`, daftar di `daftar.json`) |
 | `tools/rekam_panduan/` | perekam otomatis video panduan (Chrome headless + ffmpeg); lihat README di folder itu |
@@ -133,6 +134,30 @@ Bila tampilan dashboard berubah, buat ulang videonya dengan `tools/rekam_panduan
 
 Catatan: semua proses memakai akun/kuota GEE dan laptop pemilik server; proyek rekan tersimpan di
 `proyek/`. Sandi dikirim tanpa enkripsi (HTTP), jadi hanya untuk jaringan kantor/rumah yang tepercaya.
+
+## Tanpa internet: BhumiLens Lokal (tanya-jawab)
+
+Untuk komputer tanpa internet: klik ganda **`BhumiLens_Lokal.bat`** (`bhumilens_lokal.py`). Program bertanya
+satu per satu dalam bahasa sehari-hari, misalnya "Masukkan path file citra tahun 2021 (musim kemarau)", lalu
+menjalankan seluruh tahapan berurutan dengan mesin yang sama dengan dashboard (`engine/`, mode luring):
+
+1. Sumber citra: path GeoTIFF per tahun (satu atau dua musim); jenis citra dan urutan band ditebak otomatis
+   lalu dikonfirmasi pengguna; tahun target proyeksi.
+2. Wilayah: path batas (SHP/GPKG/GeoJSON/KML/ZIP) atau dikosongkan (wilayah = cakupan citra).
+3. Data pendukung: folder DEM + peta acuan (sekali, diingat), LBS dan poligon digitasi (opsional).
+4. Klasifikasi → 5. Hasil (luas, akurasi, letak berkas; tambah poligon digitasi + klasifikasi ulang, bahan digitasi)
+   → 6. Proyeksi (RBI, RTRW dengan saran pemetaan zona otomatis, LP2B, ANN, faktor koreksi; semuanya opsional;
+   pembanding Open Buildings dilewati karena memerlukan internet) → 7. Uji akurasi (titik uji acak, desain titik
+   verifikasi lapangan, hitung hasil lapangan) → 8. Laporan PDF dan Excel.
+
+Folder data pendukung disiapkan sekali di komputer yang terhubung internet, lalu disalin:
+
+```
+.\jalankan.bat tools\siapkan_data_luring.py D:\data_pendukung --provinsi Bali
+```
+
+Proyek tersimpan di folder `proyek/` yang sama dengan dashboard (bisa diganti dari menu), sehingga dapat dibuka
+di kedua aplikasi. Program dapat ditutup kapan saja; pilih "Lanjutkan proyek yang sudah ada" untuk meneruskan.
 
 ## Tanpa dashboard (terminal)
 
